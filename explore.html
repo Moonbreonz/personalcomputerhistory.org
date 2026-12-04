@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Explorer | PC Evolution</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <main class="explorer">
+    <canvas id="scene"></canvas>
+    <div class="hint">Drag to rotate &middot; Scroll/pinch to zoom &middot; Click a part</div>
+    <aside id="part-panel" class="part-panel" aria-live="polite">
+      <button class="close" aria-label="Close">&times;</button>
+      <h2></h2>
+      <p class="summary"></p>
+      <ul class="history"></ul>
+    </aside>
+  </main>
+  <script src="js/nav.js"></script>
+  <script type="module" src="js/explorer.js"></script>
+</body>
+</html>
