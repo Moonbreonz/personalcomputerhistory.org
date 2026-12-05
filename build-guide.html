@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Build Your First PC | PC Evolution</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="page-head">
+      <span class="label">Build guide</span>
+      <h1>Build your first PC</h1>
+      <p><span class="placeholder">What this guide covers and how long a first build usually takes.</span></p>
+    </header>
+
+    <section>
+      <div class="section-head"><h2>What you need</h2></div>
+      <div class="parts-grid">
+        <a class="tile part-tile" href="explore.html?part=cpu">
+          <img src="assets/parts/cpu.webp" alt="" loading="lazy" />
+          <span class="arrow">&nearr;</span>
+          <div class="cap"><h3>Processor (CPU)</h3><p><span class="placeholder">What it does.</span></p></div>
+        </a>
+        <a class="tile part-tile" href="explore.html?part=motherboard">
+          <img src="assets/parts/motherboard.webp" alt="" loading="lazy" />
+          <span class="arrow">&nearr;</span>
+          <div class="cap"><h3>Motherboard</h3><p><span class="placeholder">What it does.</span></p></div>
+        </a>
+        <a class="tile part-tile" href="explore.html?part=ram">
+          <img src="assets/parts/ram.webp" alt="" loading="lazy" />
+          <span class="arrow">&nearr;</span>
+          <div class="cap"><h3>Memory (RAM)</h3><p><span class="placeholder">What it does.</span></p></div>
+        </a>
+        <a class="tile part-tile" href="explore.html?part=storage">
+          <img src="assets/parts/storage.webp" alt="" loading="lazy" />
+          <span class="arrow">&nearr;</span>
+          <div class="cap"><h3>Storage (SSD)</h3><p><span class="placeholder">What it does.</span></p></div>
+        </a>
+        <a class="tile part-tile" href="explore.html?part=gpu">
+          <img src="assets/parts/gpu.webp" alt="" loading="lazy" />
+          <span class="arrow">&nearr;</span>
+          <div class="cap"><h3>Graphics card (GPU)</h3><p><span class="placeholder">What it does.</span></p></div>
+        </a>
+        <a class="tile part-tile" href="explore.html?part=cooler">
+          <img src="assets/parts/cooler.webp" alt="" loading="lazy" />
+          <span class="arrow">&nearr;</span>
+          <div class="cap"><h3>CPU cooler</h3><p><span class="placeholder">What it does.</span></p></div>
+        </a>
+        <a class="tile part-tile" href="explore.html?part=psu">
+          <img src="assets/parts/psu.webp" alt="" loading="lazy" />
+          <span class="arrow">&nearr;</span>
+          <div class="cap"><h3>Power supply (PSU)</h3><p><span class="placeholder">What it does.</span></p></div>
+        </a>
+        <a class="tile part-tile" href="explore.html?part=case">
+          <img src="assets/parts/case.webp" alt="" loading="lazy" />
+          <span class="arrow">&nearr;</span>
+          <div class="cap"><h3>Case</h3><p><span class="placeholder">What it does.</span></p></div>
+        </a>
+      </div>
+      <p class="note"><b>Tools</b><span class="placeholder">Screwdriver, anti-static tips, etc.</span></p>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Step by step</h2></div>
+      <div class="guide-layout">
+        <aside class="guide-toc">
+          <div class="guide-progress"><span id="guide-count">0 of 0 steps done</span><div class="bar"><i id="guide-bar"></i></div></div>
+          <ol id="guide-toc"></ol>
+        </aside>
+        <div class="steps" id="steps"></div>
+      </div>
+    </section>
+  </main>
+  <script src="js/nav.js"></script>
+  <script type="module" src="js/build-guide.js"></script>
+</body>
+</html>

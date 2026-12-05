@@ -17,15 +17,38 @@
 <body>
   <main class="explorer">
     <canvas id="scene"></canvas>
-    <div class="hint">Drag to rotate &middot; Scroll/pinch to zoom &middot; Click a part</div>
+    <div id="loading" class="loading">Building PC&hellip;</div>
+
+    <div class="toolbar">
+      <div id="part-list" class="part-list"></div>
+      <div class="actions">
+        <button id="btn-explode">Explode view</button>
+        <button id="btn-reset">Reset</button>
+      </div>
+      <div class="rgb-control" id="rgb-control">
+        <span class="rgb-label">Lighting</span>
+        <div class="swatches" id="rgb-swatches"></div>
+      </div>
+    </div>
+    <div class="hint">Drag to rotate &middot; Right-drag to pan &middot; Scroll/pinch to zoom &middot; Click a part</div>
+
     <aside id="part-panel" class="part-panel" aria-live="polite">
       <button class="close" aria-label="Close">&times;</button>
+      <span class="era"></span>
       <h2></h2>
       <p class="summary"></p>
       <ul class="history"></ul>
+      <a class="timeline-link" href="timeline.html">Explore the PC timeline &rarr;</a>
     </aside>
   </main>
   <script src="js/nav.js"></script>
+  <script>
+    // Show script errors on screen instead of a stuck loading message.
+    window.addEventListener("error", (e) => {
+      const l = document.getElementById("loading");
+      if (l) l.textContent = "Error: " + e.message;
+    });
+  </script>
   <script type="module" src="js/explorer.js"></script>
 </body>
 </html>

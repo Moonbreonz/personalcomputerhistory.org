@@ -1,117 +1,247 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { parts } from "./parts-data.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { parts as partInfo } from "./parts-data.js";
+import { buildPC, PART_ORDER } from "./pc/build.js";
+import { buildRealPC } from "./pc/realbuild.js";
+import { contactShadow } from "./pc/textures.js";
 
 const canvas = document.getElementById("scene");
 const panel = document.getElementById("part-panel");
+const loading = document.getElementById("loading");
+const partList = document.getElementById("part-list");
+const explodeBtn = document.getElementById("btn-explode");
+const resetBtn = document.getElementById("btn-reset");
+const params = new URLSearchParams(location.search);
 
-// ---------- Renderer / scene / camera ----------
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// ---------- Quality: phones get compressed models and lighter rendering ----------
+// Override with ?quality=mobile or ?quality=desktop.
+const isPhone = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 900;
+const quality = ["mobile", "desktop"].includes(params.get("quality")) ? params.get("quality") : isPhone ? "mobile" : "desktop";
+const lite = quality === "mobile";
+
+// ---------- Renderer ----------
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.5 : 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = !lite;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0d1117);
+scene.background = new THREE.Color(0x0a0d12);
+scene.fog = new THREE.Fog(0x0a0d12, 16, 38);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
 
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-camera.position.set(6, 4, 7);
-
+const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-controls.target.set(0, 1.5, 0);
-controls.minDistance = 3;
-controls.maxDistance = 20;
+controls.minDistance = 1.5;
+controls.maxDistance = 30;
+controls.maxPolarAngle = Math.PI * 0.495;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.2));
-const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-sun.position.set(5, 10, 7);
-scene.add(sun);
+// ---------- Lights ----------
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(-7, 10, 6);
+key.castShadow = !lite;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = key.shadow.camera.bottom = -8;
+key.shadow.camera.right = key.shadow.camera.top = 8;
+key.shadow.bias = -0.0005;
+key.shadow.normalBias = 0.02;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x8fa8ff, 0.45);
+rim.position.set(6, 5, -7);
+scene.add(rim);
+const interior = new THREE.PointLight(0xbfe3ff, 3, 6, 2);
+scene.add(interior);
 
-// ---------- Placeholder PC model ----------
-// Each clickable part is a group with userData.partId matching a key in parts-data.js.
-// To use real models later: load a .glb with GLTFLoader and set userData.partId
-// on each part's node (e.g. by node name), then push it into `clickable`.
-const clickable = [];
-
-function box(w, h, d, color, opts = {}) {
-  return new THREE.Mesh(
-    new THREE.BoxGeometry(w, h, d),
-    new THREE.MeshStandardMaterial({ color, metalness: 0.3, roughness: 0.6, ...opts })
-  );
-}
-
-function addPart(id, mesh, position, popDirection) {
-  const group = new THREE.Group();
-  group.add(mesh);
-  group.position.copy(position);
-  group.userData = {
-    partId: id,
-    home: position.clone(),
-    popped: position.clone().add(popDirection),
-    target: position.clone(),
-  };
-  scene.add(group);
-  clickable.push(group);
-}
-
-// Case shell (not clickable), see-through so the inside is visible.
-const shell = box(2.2, 4, 4.4, 0x8899aa, { transparent: true, opacity: 0.12, depthWrite: false });
-shell.position.set(0, 2, 0);
-scene.add(shell);
-const edges = new THREE.LineSegments(
-  new THREE.EdgesGeometry(shell.geometry),
-  new THREE.LineBasicMaterial({ color: 0x4fa3ff, transparent: true, opacity: 0.4 })
+// ---------- Floor ----------
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(40, 64).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: 0x07090c, roughness: 0.9, metalness: 0 })
 );
-edges.position.copy(shell.position);
-scene.add(edges);
+floor.receiveShadow = true;
+scene.add(floor);
+const contact = new THREE.Mesh(
+  new THREE.PlaneGeometry(3.6, 6).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ map: contactShadow(), transparent: true, depthWrite: false })
+);
+contact.position.y = 0.002;
+scene.add(contact);
 
-const out = new THREE.Vector3(2.5, 0, 0); // "pop out" sideways from the open panel
-addPart("motherboard", box(0.08, 3.2, 3.2, 0x1f6f43), new THREE.Vector3(-0.95, 2.3, -0.3), new THREE.Vector3(-2.5, 0, 0));
-addPart("cpu", box(0.15, 0.5, 0.5, 0xc0c0c0), new THREE.Vector3(-0.83, 3.0, -0.6), out);
-addPart("ram", box(0.4, 1.0, 0.08, 0x2a2a6a), new THREE.Vector3(-0.7, 3.0, 0.2), out);
-addPart("gpu", box(0.9, 0.35, 2.6, 0x333333), new THREE.Vector3(-0.4, 1.9, -0.2), out);
-addPart("storage", box(0.7, 0.12, 1.0, 0x555555), new THREE.Vector3(0.3, 0.9, 1.4), out);
-addPart("psu", box(1.6, 0.8, 1.4, 0x222222), new THREE.Vector3(0, 0.45, -1.4), new THREE.Vector3(0, 0, -2.5));
+// ---------- Post-processing: outline highlight + bloom for RGB ----------
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const outline = new OutlinePass(new THREE.Vector2(1, 1), scene, camera);
+outline.visibleEdgeColor.set(0xff6a2b);
+outline.hiddenEdgeColor.set(0x6b2a10);
+outline.edgeStrength = 4;
+outline.edgeThickness = 1.2;
+outline.edgeGlow = 0.4;
+composer.addPass(outline);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 1.0);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
 
-// Floor grid for orientation.
-const grid = new THREE.GridHelper(20, 20, 0x30363d, 0x1c2128);
-scene.add(grid);
+function resize() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
 
-// ---------- Interaction ----------
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
+// Part buttons appear right away, before the models finish loading.
+partList.innerHTML = PART_ORDER.map((id) => `<button data-id="${id}">${partInfo[id].name}</button>`).join("");
+
+// ---------- Load the PC: real models, or the built-in model as a fallback ----------
+let pc;
+if (params.has("builtin")) {
+  pc = buildPC();
+} else {
+  try {
+    pc = await buildRealPC({
+      quality,
+      onProgress: (p) => (loading.textContent = `Loading 3D models… ${Math.round(p * 100)}%`),
+    });
+  } catch (err) {
+    console.warn("Real models failed to load, using the built-in PC instead.", err);
+    pc = buildPC();
+  }
+}
+if (lite) pc.root.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = false));
+scene.add(pc.root);
+const view = pc.view;
+// Handy for debugging in the browser console.
+window.pcExplorer = { pc, scene, camera, controls, THREE };
+camera.position.copy(view.cameraStart);
+controls.target.copy(view.target);
+interior.position.copy(view.interiorLight);
+if (view.envIntensity) scene.environmentIntensity = view.envIntensity;
+if (view.interiorIntensity) {
+  interior.intensity = view.interiorIntensity;
+  interior.distance = 8;
+}
+
+// ---------- RGB lighting: one colour for every LED, saved between visits ----------
+const rgb = pc.rgb || { materials: [] };
+const rgbLight = new THREE.PointLight(0xffffff, 0, 5, 2); // tints the inside of the case
+if (rgb.glow) rgbLight.position.copy(rgb.glow);
+scene.add(rgbLight);
+const rgbPresets = [
+  ["#38d9ff", "Cyan"], ["#8b5cf6", "Purple"], ["#ff2d6f", "Pink"], ["#ff3b30", "Red"],
+  ["#ff9f1a", "Orange"], ["#22e36b", "Green"], ["#ffffff", "White"],
+];
+const rgbColor = new THREE.Color();
+// Starts white (the parts' stock look); a picked colour is remembered. Mode: a hex colour, "rainbow" or "off".
+let rgbMode = localStorage.getItem("pc-led") || "#ffffff";
+
+function applyRGB(color) {
+  const on = !!color;
+  for (const m of rgb.materials) {
+    if (on) m.emissive.copy(color);
+    m.emissiveIntensity = on ? m.userData.rgbStrength : 0;
+  }
+  if (on) rgbLight.color.copy(color);
+  rgbLight.intensity = on ? 3 : 0;
+}
+function setRGBMode(mode, save = true) {
+  rgbMode = mode;
+  if (save) localStorage.setItem("pc-led", mode);
+  if (mode === "off") applyRGB(null);
+  else if (mode !== "rainbow") applyRGB(rgbColor.set(mode));
+  swatches.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+  customColor.parentElement.classList.toggle("active", mode.startsWith("#") && !rgbPresets.some(([c]) => c === mode));
+}
+const swatches = document.getElementById("rgb-swatches");
+swatches.innerHTML =
+  rgbPresets.map(([c, name]) => `<button data-mode="${c}" title="${name}" aria-label="${name}" style="--sw:${c}"></button>`).join("") +
+  `<button data-mode="rainbow" class="rainbow" title="Rainbow" aria-label="Rainbow"></button>` +
+  `<label class="custom" title="Pick any colour"><input type="color" value="#ffffff" aria-label="Custom colour"></label>` +
+  `<button data-mode="off" class="off" title="Lights off" aria-label="Lights off">&times;</button>`;
+const customColor = swatches.querySelector("input[type=color]");
+swatches.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) setRGBMode(b.dataset.mode);
+});
+customColor.addEventListener("input", () => setRGBMode(customColor.value));
+if (rgbMode.startsWith("#")) customColor.value = rgbMode;
+if (!rgb.materials.length) document.getElementById("rgb-control").hidden = true;
+setRGBMode(rgbMode, false);
+
+const state = {};
+for (const id of PART_ORDER) {
+  const group = pc.parts[id];
+  const box = new THREE.Box3().setFromObject(group);
+  state[id] = {
+    group,
+    home: group.position.clone(),
+    target: group.position.clone(),
+    center: box.getCenter(new THREE.Vector3()),
+    size: box.getSize(new THREE.Vector3()).length(),
+  };
+}
+
+// ---------- State: selection, explode, camera focus ----------
 let selected = null;
 let hovered = null;
-let downAt = null;
+let exploded = false;
+let camAnim = null;
 
-function partFromEvent(e) {
-  const rect = canvas.getBoundingClientRect();
-  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(clickable, true)[0];
-  if (!hit) return null;
-  let obj = hit.object;
-  while (obj && !obj.userData.partId) obj = obj.parent;
-  return obj;
+const offsetOf = (pose, id) => new THREE.Vector3(...(pose[id] || [0, 0, 0]));
+const currentPose = () => (exploded ? view.explode : selected ? view.select[selected] || {} : {});
+
+function updateOutline() {
+  outline.selectedObjects = [selected && state[selected].group, hovered && hovered !== selected && state[hovered].group].filter(Boolean);
 }
 
-function setEmissive(group, hex) {
-  group.traverse((o) => o.material?.emissive?.setHex(hex));
-}
+function applyState() {
+  const pose = currentPose();
+  for (const id of PART_ORDER) state[id].target.copy(state[id].home).add(offsetOf(pose, id));
 
-function select(group) {
-  if (selected) {
-    selected.userData.target.copy(selected.userData.home);
-    setEmissive(selected, 0x000000);
+  if (selected && selected !== "case") {
+    const s = state[selected];
+    focus(s.center.clone().add(offsetOf(pose, selected)), Math.max(3.2, Math.min(s.size * 2.4, 12)));
+  } else if (exploded) {
+    focus(view.explodeTarget, 17);
+  } else {
+    focus(view.target, selected === "case" ? 13 : 12);
   }
-  selected = group;
-  if (!group) return closePanel();
-  group.userData.target.copy(group.userData.popped);
-  setEmissive(group, 0x113355);
-  openPanel(group.userData.partId);
+
+  updateOutline();
+  partList.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.id === selected));
+  explodeBtn.classList.toggle("active", exploded);
+  explodeBtn.textContent = exploded ? "Assemble" : "Explode view";
+}
+
+function focus(target, dist) {
+  camAnim = { target: target.clone(), dist };
+}
+controls.addEventListener("start", () => (camAnim = null));
+
+function select(id) {
+  selected = id;
+  if (id) openPanel(id);
+  else panel.classList.remove("open");
+  applyState();
 }
 
 function openPanel(id) {
-  const p = parts[id];
+  const p = partInfo[id];
+  const years = p.history.map((h) => h.year);
+  panel.querySelector(".era").textContent = `${Math.min(...years)} – today`;
   panel.querySelector("h2").textContent = p.name;
   panel.querySelector(".summary").textContent = p.summary;
   panel.querySelector(".history").innerHTML = p.history
@@ -120,39 +250,126 @@ function openPanel(id) {
   panel.classList.add("open");
 }
 
-function closePanel() {
-  panel.classList.remove("open");
+partList.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) select(selected === b.dataset.id ? null : b.dataset.id);
+});
+explodeBtn.addEventListener("click", () => {
+  exploded = !exploded;
+  applyState();
+});
+resetBtn.addEventListener("click", () => {
+  exploded = false;
+  select(null);
+  camera.position.copy(view.cameraStart);
+  controls.target.copy(view.target);
+});
+panel.querySelector(".close").addEventListener("click", () => select(null));
+window.addEventListener("keydown", (e) => e.key === "Escape" && select(null));
+
+// ---------- Picking ----------
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const pickRoots = PART_ORDER.map((id) => state[id].group);
+
+function partAt(e) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  for (const hit of raycaster.intersectObjects(pickRoots, true)) {
+    if (hit.object.userData.noPick || !hit.object.visible) continue;
+    let o = hit.object;
+    while (o && !o.userData.partId) o = o.parent;
+    if (o) return o.userData.partId;
+  }
+  return null;
 }
 
-// Distinguish a click from an orbit drag: only treat it as a click if the pointer barely moved.
+let downAt = null;
 canvas.addEventListener("pointerdown", (e) => (downAt = { x: e.clientX, y: e.clientY }));
 canvas.addEventListener("pointerup", (e) => {
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
-  const group = partFromEvent(e);
-  select(group === selected ? null : group);
+  const id = partAt(e);
+  select(id === selected ? null : id);
 });
+let hoverQueued = false;
 canvas.addEventListener("pointermove", (e) => {
-  if (e.pointerType !== "mouse") return;
-  const group = partFromEvent(e);
-  if (hovered && hovered !== selected) setEmissive(hovered, 0x000000);
-  hovered = group;
-  if (hovered && hovered !== selected) setEmissive(hovered, 0x0a1a2a);
-  canvas.style.cursor = group ? "pointer" : "grab";
+  if (e.pointerType !== "mouse" || e.buttons || hoverQueued) return;
+  // Raycasting against detailed models is costly: at most once per frame.
+  hoverQueued = true;
+  requestAnimationFrame(() => {
+    hoverQueued = false;
+    const id = partAt(e);
+    if (id !== hovered) {
+      hovered = id;
+      updateOutline();
+    }
+    canvas.style.cursor = id ? "pointer" : "grab";
+  });
 });
-panel.querySelector(".close").addEventListener("click", () => select(null));
 
-// ---------- Resize + render loop ----------
-function resize() {
-  const { clientWidth: w, clientHeight: h } = canvas;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+// Deep links: explore.html?part=gpu opens that part, ?explode=1 starts exploded.
+exploded = params.has("explode");
+if (state[params.get("part")]) select(params.get("part"));
+else applyState();
+
+// ---------- Render loop ----------
+const clock = new THREE.Clock();
+const tmp = new THREE.Vector3();
+// Shift the 3D view so the selected part isn't hidden behind the history panel.
+const viewOffset = { x: 0, y: 0 };
+function updateViewOffset(dt) {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  const open = panel.classList.contains("open");
+  const mobile = w <= 700;
+  const tx = open && !mobile ? panel.offsetWidth / 2 : 0;
+  const ty = open && mobile ? h * 0.27 : 0;
+  const k = 1 - Math.pow(0.002, dt);
+  viewOffset.x += (tx - viewOffset.x) * k;
+  viewOffset.y += (ty - viewOffset.y) * k;
+  if (Math.abs(viewOffset.x) < 0.5 && Math.abs(viewOffset.y) < 0.5 && !tx && !ty) camera.clearViewOffset();
+  else camera.setViewOffset(w, h, viewOffset.x, viewOffset.y, w, h);
 }
-window.addEventListener("resize", resize);
-resize();
 
+let firstFrame = true;
 renderer.setAnimationLoop(() => {
-  for (const g of clickable) g.position.lerp(g.userData.target, 0.12);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // Parts glide toward their targets
+  let displaced = false;
+  for (const id of PART_ORDER) {
+    const s = state[id];
+    s.group.position.lerp(s.target, 1 - Math.pow(0.0015, dt));
+    if (s.group.position.distanceToSquared(s.home) > 0.0004) displaced = true;
+  }
+  for (const c of pc.cables) {
+    const s = state[c.attachedTo];
+    c.group.visible = s.group.position.distanceToSquared(s.home) < 0.0004;
+  }
+  // Fade the glass out while anything is pulled out
+  const gm = pc.glass.material;
+  gm.opacity = THREE.MathUtils.lerp(gm.opacity, displaced ? 0 : 0.22, 1 - Math.pow(0.002, dt));
+  for (const m of pc.glass.meshes) m.visible = gm.opacity > 0.005;
+
+  for (const s of pc.spinners) s.obj.rotateOnAxis(s.axis, dt * 6);
+  if (rgbMode === "rainbow") applyRGB(rgbColor.setHSL((clock.elapsedTime * 0.08) % 1, 1, 0.55));
+
+  // Smooth camera focus
+  if (camAnim) {
+    const k = 1 - Math.pow(0.02, dt);
+    controls.target.lerp(camAnim.target, k);
+    tmp.copy(camera.position).sub(controls.target);
+    tmp.setLength(THREE.MathUtils.lerp(tmp.length(), camAnim.dist, k));
+    camera.position.copy(controls.target).add(tmp);
+    if (controls.target.distanceTo(camAnim.target) < 0.005 && Math.abs(tmp.length() - camAnim.dist) < 0.01) camAnim = null;
+  }
+
+  updateViewOffset(dt);
   controls.update();
-  renderer.render(scene, camera);
+  composer.render();
+  if (firstFrame) {
+    firstFrame = false;
+    loading.classList.add("hidden");
+  }
 });

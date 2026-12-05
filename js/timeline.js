@@ -1,37 +1,52 @@
-import { parts, allEvents } from "./parts-data.js";
+import { milestones } from "./timeline-data.js";
+
+// Text still starting with "PLACEHOLDER:" gets the editor's TK mark.
+const tk = (s) => (s.startsWith("PLACEHOLDER:") ? `<span class="placeholder">${s.slice(12).trim()}</span>` : s);
 
 const track = document.getElementById("timeline-track");
 const viewport = document.getElementById("timeline-viewport");
-const filters = document.getElementById("filters");
+const bar = document.getElementById("timeline-progress");
 
-function render(filter = "all") {
-  const events = filter === "all" ? allEvents : allEvents.filter((e) => e.partId === filter);
-  track.innerHTML = events
-    .map(
-      (e) => `<div class="event">
-        <span class="year">${e.year}</span><div class="dot"></div>
-        <div class="body"><span class="tag">${e.partName}</span><h3>${e.title}</h3><p>${e.text}</p></div>
-      </div>`
-    )
-    .join("");
-  viewport.scrollLeft = 0;
-}
+track.innerHTML = milestones
+  .map(
+    (m) => `<article class="event">
+      <span class="year">${m.year}</span><div class="dot"></div>
+      <div class="body">
+        <span class="tag">${m.tag}</span> <span class="date">/ ${m.date}</span>
+        <h3>${m.title}</h3>
+        <p>${tk(m.text)}</p>
+        ${m.link ? `<a class="more" href="${m.link}">See the part in 3D &rarr;</a>` : ""}
+      </div>
+    </article>`
+  )
+  .join("");
 
-// Filter buttons
-const options = [["all", "All"], ...Object.entries(parts).map(([id, p]) => [id, p.name])];
-filters.innerHTML = options.map(([id, label]) => `<button data-id="${id}">${label}</button>`).join("");
-filters.addEventListener("click", (e) => {
-  const btn = e.target.closest("button");
-  if (!btn) return;
-  filters.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
-  render(btn.dataset.id);
+// Progress bar follows the scroll position.
+const updateBar = () => {
+  const max = viewport.scrollWidth - viewport.clientWidth;
+  bar.style.width = `${max > 0 ? (viewport.scrollLeft / max) * 100 : 100}%`;
+};
+viewport.addEventListener("scroll", updateBar, { passive: true });
+window.addEventListener("resize", updateBar);
+updateBar();
+
+// Arrow buttons and keyboard step one card at a time.
+const step = (dir) => {
+  const card = track.querySelector(".event");
+  const w = card ? card.offsetWidth + 24 : 320;
+  viewport.scrollBy({ left: dir * w, behavior: "smooth" });
+};
+document.getElementById("tl-prev").addEventListener("click", () => step(-1));
+document.getElementById("tl-next").addEventListener("click", () => step(1));
+window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") step(1);
+  if (e.key === "ArrowLeft") step(-1);
 });
-filters.firstElementChild.classList.add("active");
 
 // Drag to scroll with a mouse (touch devices already scroll natively).
 let drag = null;
 viewport.addEventListener("pointerdown", (e) => {
-  if (e.pointerType !== "mouse") return;
+  if (e.pointerType !== "mouse" || e.target.closest("a")) return;
   drag = { x: e.clientX, scroll: viewport.scrollLeft };
   viewport.classList.add("dragging");
 });
@@ -49,5 +64,3 @@ viewport.addEventListener("wheel", (e) => {
     e.preventDefault();
   }
 }, { passive: false });
-
-render();

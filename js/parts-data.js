@@ -2,6 +2,16 @@
 // Used by both the 3D explorer (per-part panel) and the timeline page.
 // Starter content: replace or expand as needed.
 export const parts = {
+  case: {
+    name: "Case",
+    summary: "The chassis that holds, cools and protects every component.",
+    history: [
+      { year: 1981, title: "IBM PC desktop chassis", text: "A flat steel box with the monitor sitting on top set the early PC look." },
+      { year: 1995, title: "ATX cases", text: "The ATX standard fixed the rear I/O panel and mounting points that cases still use." },
+      { year: 2010, title: "Bottom PSU and cable routing", text: "Bottom-mounted power supplies and cut-outs behind the motherboard tray become standard." },
+      { year: 2017, title: "Tempered glass", text: "Glass side panels and PSU shrouds turn the case into a showcase." },
+    ],
+  },
   cpu: {
     name: "CPU",
     summary: "The processor that executes program instructions.",
@@ -22,6 +32,16 @@ export const parts = {
       { year: 1999, title: "NVIDIA GeForce 256", text: "Marketed as the first 'GPU', with hardware transform and lighting." },
       { year: 2006, title: "GeForce 8800 GTX", text: "Unified shader architecture; CUDA opens GPUs to general computing." },
       { year: 2018, title: "NVIDIA RTX 20 series", text: "Dedicated hardware for real-time ray tracing reaches consumers." },
+    ],
+  },
+  cooler: {
+    name: "CPU Cooler",
+    summary: "Moves heat away from the processor so it can run at full speed.",
+    history: [
+      { year: 1989, title: "Passive heatsinks", text: "Chips like the Intel 486 began to need a bare aluminium heatsink." },
+      { year: 1993, title: "Fan-topped heatsinks", text: "Hotter CPUs such as the Pentium made a small fan on the heatsink the norm." },
+      { year: 2004, title: "Heat-pipe towers", text: "Copper heat pipes feeding tall fin stacks carry heat far from the CPU." },
+      { year: 2009, title: "All-in-one liquid coolers", text: "Sealed, pre-filled water loops bring liquid cooling to ordinary builds." },
     ],
   },
   ram: {
