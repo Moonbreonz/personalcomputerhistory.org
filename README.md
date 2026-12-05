@@ -1,4 +1,4 @@
-# PC Evolution
+# PersonalComputerHistory.org
 
 A static website about the history and evolution of PC components. It has an interactive 3D explorer and a draggable timeline.
 It's built for desktop first and also works on mobile.
@@ -22,14 +22,12 @@ Pick one:
 | `explore.html` | 3D explorer: rotate the PC, click a part to pop it out and see its history |
 | `timeline.html` | Draggable timeline of the 10 biggest moments in PC history |
 | `history.html` | Historical significance of the PC (placeholder text) |
-| `build-guide.html` | First-PC build guide with a saved checklist (placeholder text) |
 | `sources.html` | References and 3D model credits (placeholders to fill in) |
-| `assets/parts/*.webp` | Renders of the whole PC and each part, used on the home page and build guide (taken from the 3D scene) |
+| `assets/parts/*.webp` | Renders of the whole PC and each part, used on the home page (taken from the 3D scene) |
 | `css/style.css` | All styles, including mobile breakpoints |
 | `js/nav.js` | Shared navigation bar (add new pages here) |
 | `js/parts-data.js` | Part history shown in the 3D explorer panel |
 | `js/timeline-data.js` | **The 10 timeline milestones** (edit the text here) |
-| `js/build-guide.js` | Build guide steps (edit the text here) |
 | `js/explorer.js` | Scene, lighting, glow and outline effects, clicking parts, exploded view, camera moves |
 | `js/pc/components.js` | Detailed procedural parts: motherboard, CPU, tower cooler, RAM, graphics card, SSD, power supply, fans, cables |
 | `js/pc/case.js` | Mid-tower case: glass side panel, PSU shroud, RGB fans |

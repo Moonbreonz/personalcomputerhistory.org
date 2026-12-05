@@ -1,4 +1,4 @@
-/* PC Evolution: dark bento. Graphite tiles, real renders, thin borders, one accent. Type: Geist + Geist Mono. */
+/* PersonalComputerHistory.org: dark bento. Graphite tiles, real renders, thin borders, one accent. Type: Geist + Geist Mono. */
 :root {
   --bg: #0c0d10;
   --tile: #171b22;      /* matches the render backgrounds in assets/parts */
@@ -59,6 +59,7 @@ p a:hover, .link:hover { text-decoration-color: var(--text); }
   background: rgba(12, 13, 16, .85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line);
 }
 .site-nav .brand { font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; gap: .55rem; white-space: nowrap; }
+.site-nav .brand .tld { color: var(--muted); font-weight: 500; margin-left: -.55rem; }
 .site-nav .mark { width: 18px; height: 18px; border: 1.5px solid var(--text); border-radius: 4px; position: relative; }
 .site-nav .mark::after { content: ""; position: absolute; left: 3px; right: 3px; bottom: 3px; height: 3px; background: var(--accent); border-radius: 1px; }
 .site-nav ul { display: flex; gap: .15rem; list-style: none; margin-left: auto; }
@@ -116,22 +117,20 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
   grid-auto-rows: minmax(240px, auto);
   grid-template-areas:
     "hero hero gpu  gpu"
-    "hero hero cpu  ram"
-    "time time guide why"
-    "mb   cool ssd  src";
+    "hero hero cpu  mb"
+    "time time why  why";
 }
 .b-hero { grid-area: hero; min-height: 560px; }
-.b-gpu { grid-area: gpu; } .b-cpu { grid-area: cpu; } .b-ram { grid-area: ram; }
-.b-time { grid-area: time; } .b-guide { grid-area: guide; } .b-why { grid-area: why; }
-.b-mb { grid-area: mb; } .b-cool { grid-area: cool; } .b-ssd { grid-area: ssd; } .b-src { grid-area: src; }
+.b-gpu { grid-area: gpu; } .b-cpu { grid-area: cpu; } .b-mb { grid-area: mb; }
+.b-time { grid-area: time; } .b-why { grid-area: why; }
 .b-gpu > img { object-fit: cover; object-position: center 60%; }
 /* fade under captions so labels stay readable over renders */
 .tile:has(> img)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: linear-gradient(transparent, rgba(23, 27, 34, .92)); pointer-events: none; }
 .tile .cap, .tile .arrow { z-index: 1; }
 
-.b-hero > img { inset: 28% -12% -12% auto; width: 64%; height: auto; object-fit: contain; }
+.b-hero > img { inset: 36% -12% -12% auto; width: 60%; height: auto; object-fit: contain; }
 .b-hero .intro { position: relative; z-index: 1; padding: 2rem; max-width: 470px; }
-.b-hero h1 { font-size: clamp(2.6rem, 5.2vw, 4.4rem); letter-spacing: -0.045em; margin: .9rem 0 1rem; }
+.b-hero h1 { font-size: clamp(2.4rem, 4.2vw, 3.5rem); letter-spacing: -0.045em; margin: .9rem 0 1rem; }
 .b-hero h1 span { color: var(--muted); }
 .b-hero p { color: var(--muted); font-size: 1.05rem; max-width: 330px; margin-bottom: 1.5rem; }
 .b-hero .cta { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -247,42 +246,6 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
 .event .more { display: inline-flex; margin-top: 1rem; font-size: .85rem; border-bottom: 1px solid var(--line-2); }
 .event .more:hover { border-color: var(--text); }
 
-/* ---------- Build guide ---------- */
-.parts-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.part-tile { aspect-ratio: 1; }
-.part-tile .cap { flex-direction: column; align-items: flex-start; gap: .2rem; }
-.part-tile .cap p { color: var(--muted); font-size: .85rem; }
-.note { margin-top: 12px; padding: 1rem 1.2rem; background: var(--tile); border: 1px solid var(--line); border-radius: var(--r-sm); font-size: .92rem; color: var(--muted); }
-.note b { font-family: var(--mono); font-size: .72rem; text-transform: uppercase; color: var(--text); font-weight: 500; margin-right: .6rem; }
-
-.guide-layout { display: grid; grid-template-columns: 250px 1fr; gap: 12px; align-items: start; }
-.guide-toc { position: sticky; top: calc(var(--nav-h) + 1rem); background: var(--tile); border: 1px solid var(--line); border-radius: var(--r); padding: 1.1rem; font-size: .86rem; }
-.guide-progress { color: var(--muted); font-family: var(--mono); font-size: .75rem; margin-bottom: 1rem; }
-.guide-progress .bar { height: 4px; background: var(--line); border-radius: 4px; margin-top: .5rem; overflow: hidden; }
-.guide-progress .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
-.guide-toc ol { list-style: none; display: flex; flex-direction: column; gap: 1px; }
-.guide-toc a { display: block; padding: .35rem .5rem; margin: 0 -.5rem; border-radius: 8px; color: var(--muted); }
-.guide-toc a:hover { color: var(--text); background: var(--tile-2); }
-.guide-toc a.done { color: var(--dim); text-decoration: line-through; }
-.steps { display: flex; flex-direction: column; gap: 12px; }
-.step {
-  display: grid; grid-template-columns: 3.4rem 1fr; gap: 0 1rem; padding: 1.4rem;
-  background: var(--tile); border: 1px solid var(--line); border-radius: var(--r);
-  scroll-margin-top: calc(var(--nav-h) + 1rem); transition: border-color .2s;
-}
-.step .num { font-family: var(--mono); font-size: .85rem; color: var(--muted); width: 2.6rem; height: 2.6rem; border: 1px solid var(--line-2); border-radius: 50%; display: grid; place-items: center; }
-.step.done { border-color: rgba(255, 106, 43, .35); }
-.step.done .num { background: var(--accent); border-color: var(--accent); color: #000; }
-.step h3 { font-size: 1.25rem; margin: .45rem 0 .5rem; }
-.step p { color: var(--muted); }
-.step .step-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .86rem; }
-.step .step-foot a { border-bottom: 1px solid var(--line-2); }
-.step .step-foot a:hover { border-color: var(--text); }
-.step label { display: flex; gap: .55rem; align-items: center; cursor: pointer; color: var(--muted); }
-.step input[type=checkbox] { appearance: none; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--tile-2); cursor: pointer; display: grid; place-items: center; }
-.step input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
-.step input[type=checkbox]:checked::after { content: ""; width: 8px; height: 4px; border: 2px solid #000; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
-
 /* ---------- History ---------- */
 .pullquote { background: var(--tile); border: 1px solid var(--line); border-radius: var(--r); padding: 2.2rem; }
 .pullquote blockquote { font-size: clamp(1.4rem, 3vw, 2.1rem); font-weight: 500; letter-spacing: -0.03em; line-height: 1.25; max-width: 900px; }
@@ -316,13 +279,11 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
   .bento {
     grid-template-columns: repeat(2, 1fr);
     grid-template-areas:
-      "hero hero" "hero hero" "gpu gpu" "cpu ram" "time time" "guide why" "mb cool" "ssd src";
+      "hero hero" "hero hero" "gpu gpu" "cpu mb" "time time" "why why";
   }
   .eras { grid-template-columns: repeat(2, 1fr); }
   .eras > :last-child { grid-column: span 2; }
-  .impact-grid, .parts-grid { grid-template-columns: repeat(2, 1fr); }
-  .guide-layout { grid-template-columns: 1fr; }
-  .guide-toc { position: static; }
+  .impact-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 860px) {
   .site-nav { padding: 0 1rem; }
@@ -362,4 +323,75 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
   .timeline-page .page-head, .timeline-controls { padding: 0 1rem; }
   .timeline-track { padding: 0 1rem; }
   .event { width: 280px; min-height: 360px; }
+}
+
+/* Works cited: full citations with hanging indent, annotation below */
+.source-list.works .cite { padding-left: 1.6rem; text-indent: -1.6rem; }
+.source-list.works .cite a { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; color: var(--muted); }
+.source-list.works .cite a:hover { color: var(--text); }
+.source-list.works .annot { color: var(--muted); font-size: .9rem; margin-top: .45rem; padding-left: 1.6rem; }
+.source-list.works .accessed { font-family: var(--mono); font-size: .72rem; color: var(--dim); margin-top: .35rem; padding-left: 1.6rem; }
+
+/* History page */
+.qa-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
+.qa { background: var(--tile); border: 1px solid var(--line); border-radius: var(--r); padding: 1.6rem; }
+.qa .label { display: block; font-family: var(--mono); font-size: .72rem; color: var(--muted); margin-bottom: .8rem; }
+.qa p { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1.35; }
+.more { font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+.more:hover { color: var(--text); }
+.prehistory { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.prehistory > div, .themes > article, .decade, .primary { background: var(--tile); border: 1px solid var(--line); border-radius: var(--r); padding: 1.4rem; }
+.prehistory .range, .decade .range { font-size: 1.8rem; font-weight: 600; letter-spacing: -0.05em; margin-bottom: 1.6rem; }
+.prehistory h3, .themes h3, .decade h3, .primary h3 { font-size: 1.1rem; margin-bottom: .5rem; }
+.prehistory p, .themes p, .primary p { color: var(--muted); font-size: .92rem; }
+.primary p + p { margin-top: .6rem; }
+.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.themes .label, .primary .label { display: block; font-family: var(--mono); font-size: .72rem; color: var(--accent); margin-bottom: 1.4rem; }
+.primary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.primary.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.6rem; align-items: start; }
+.primary h3 a:hover { color: var(--accent); }
+.video { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.decades { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.decade ul { list-style: none; display: grid; gap: .55rem; }
+.decade li { color: var(--muted); font-size: .92rem; padding-left: 1rem; position: relative; }
+.decade li::before { content: ""; position: absolute; left: 0; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--line-2); }
+@media (max-width: 1040px) {
+  .prehistory { grid-template-columns: repeat(2, 1fr); }
+  .themes, .primary-grid { grid-template-columns: 1fr 1fr; }
+  .themes > article:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .qa-grid, .prehistory, .themes, .primary-grid, .decades, .primary.wide { grid-template-columns: 1fr; }
+}
+
+/* A whole tile still in Claude's wording: dashed edge + one Draft badge, waiting for the author's rewrite */
+.draft { border-style: dashed !important; border-color: rgba(255, 106, 43, .35) !important; }
+.draft::before {
+  content: "Draft"; display: inline-block; margin-bottom: .9rem;
+  font-family: var(--mono); font-size: .65rem; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--accent); border: 1px solid rgba(255, 106, 43, .4); border-radius: 4px; padding: 0 .3rem;
+}
+@media (max-width: 700px) {
+  /* narrow two-up tiles: let "since 19xx" drop under the name instead of being cut off */
+  .cap { flex-wrap: wrap; row-gap: .15rem; }
+}
+
+/* Explorer part history: source link under each entry */
+.history .src { display: inline-block; margin-top: .4rem; font-family: var(--mono); font-size: .7rem; color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.history a.src:hover { color: var(--text); }
+.history .src.missing { color: var(--accent); text-decoration: none; opacity: .8; }
+/* Full essay paragraphs: one card per row so long text stays readable */
+.themes.stacked { grid-template-columns: 1fr; }
+.themes.stacked p { font-size: 1rem; line-height: 1.7; max-width: 860px; }
+.themes.stacked > article:last-child { grid-column: auto; }
+
+/* Home: "Why it matters" tile: headline stat + the three thesis points */
+.why-stat { display: flex; align-items: flex-end; gap: 1rem; }
+.why-stat .big-num { color: var(--text); }
+.why-stat p { max-width: 280px; font-size: 1rem; line-height: 1.4; padding-bottom: .2rem; }
+.why-points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .9rem; line-height: 1.35; }
+.why-points span { display: block; font-family: var(--mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin-bottom: .35rem; }
+@media (max-width: 700px) {
+  .why-points { grid-template-columns: 1fr; gap: 10px; }
 }

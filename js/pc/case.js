@@ -71,7 +71,7 @@ export function makeCase() {
   side.holes.push(win);
   const sideGeo = new THREE.ExtrudeGeometry(side, { depth: 0.03, bevelEnabled: false }).rotateY(-Math.PI / 2);
   mesh(sideGeo, M.steel, 1.08, 0, 0, g);
-  const logo = T.textTexture([{ text: "PC EVOLUTION", size: 72 }], { w: 1024, h: 160, color: "#c9ced6" });
+  const logo = T.textTexture([{ text: "PERSONAL COMPUTER HISTORY", size: 54 }], { w: 1024, h: 160, color: "#c9ced6" });
   mesh(planeX(1.2, 0.19), decal(logo), 1.081, 0.6, 0.6, g);
   mesh(box(0.3, 0.006, 0.16), M.rubber, 0.5, 1.068, 1.25, g);
 

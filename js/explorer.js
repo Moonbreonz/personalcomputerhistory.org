@@ -117,7 +117,7 @@ if (params.has("builtin")) {
       onProgress: (p) => (loading.textContent = `Loading 3D models… ${Math.round(p * 100)}%`),
     });
   } catch (err) {
-    console.warn("Real models failed to load, using the built-in PC instead.", err);
+    console.warn("Real models failed to load, using the built-in personal computer instead.", err);
     pc = buildPC();
   }
 }
@@ -191,8 +191,13 @@ for (const id of PART_ORDER) {
     target: group.position.clone(),
     center: box.getCenter(new THREE.Vector3()),
     size: box.getSize(new THREE.Vector3()).length(),
+    base: group.position.clone(), // where the part would sit if it weren't spun
+    spin: new THREE.Quaternion(), // the rotation the user has dragged it to
   };
+  // The part's centre relative to its own origin: spinning happens around this point.
+  state[id].pivot = state[id].center.clone().sub(state[id].home);
 }
+const isSpun = (group) => Math.abs(group.quaternion.w) < 0.9995;
 
 // ---------- State: selection, explode, camera focus ----------
 let selected = null;
@@ -232,6 +237,7 @@ function focus(target, dist) {
 controls.addEventListener("start", () => (camAnim = null));
 
 function select(id) {
+  if (selected && selected !== id) state[selected].spin.identity(); // let the last part ease back
   selected = id;
   if (id) openPanel(id);
   else panel.classList.remove("open");
@@ -244,8 +250,14 @@ function openPanel(id) {
   panel.querySelector(".era").textContent = `${Math.min(...years)} – today`;
   panel.querySelector("h2").textContent = p.name;
   panel.querySelector(".summary").textContent = p.summary;
+  // "PLACEHOLDER:" text gets the Draft badge; each entry links its source or flags that one is needed.
+  const tk = (s) => (s.startsWith("PLACEHOLDER:") ? `<span class="placeholder">${s.slice(12).trim()}</span>` : s);
   panel.querySelector(".history").innerHTML = p.history
-    .map((h) => `<li><span class="year">${h.year}</span><h3>${h.title}</h3><p>${h.text}</p></li>`)
+    .map((h) => `<li><span class="year">${h.year}</span><h3>${h.title}</h3><p>${tk(h.text)}</p>${
+      h.source
+        ? `<a class="src" href="${h.source}" target="_blank" rel="noopener">Source &rarr;</a>`
+        : `<span class="src missing">Source needed</span>`
+    }</li>`)
     .join("");
   panel.classList.add("open");
 }
@@ -259,6 +271,7 @@ explodeBtn.addEventListener("click", () => {
   applyState();
 });
 resetBtn.addEventListener("click", () => {
+  for (const id of PART_ORDER) state[id].spin.identity();
   exploded = false;
   select(null);
   camera.position.copy(view.cameraStart);
@@ -285,6 +298,44 @@ function partAt(e) {
   return null;
 }
 
+// ---------- Spin the selected part ----------
+// Dragging on the selected part turns the part itself; dragging anywhere else still orbits the camera.
+// Listens in the capture phase on the canvas's parent so it can switch OrbitControls off before they react.
+let spinDrag = null;
+const camRight = new THREE.Vector3();
+const camUp = new THREE.Vector3();
+const dq = new THREE.Quaternion();
+canvas.parentElement.addEventListener("pointerdown", (e) => {
+  if (e.target !== canvas || e.button !== 0 || !selected || selected === "case" || exploded) return;
+  if (partAt(e) !== selected) return;
+  controls.enabled = false;
+  spinDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  canvas.setPointerCapture(e.pointerId);
+  canvas.style.cursor = "grabbing";
+}, true);
+canvas.addEventListener("pointermove", (e) => {
+  if (!spinDrag || e.pointerId !== spinDrag.id) return;
+  const dx = e.clientX - spinDrag.x;
+  const dy = e.clientY - spinDrag.y;
+  spinDrag.x = e.clientX;
+  spinDrag.y = e.clientY;
+  // Turn around the camera's own axes so the part follows the pointer from any angle.
+  camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+  camUp.setFromMatrixColumn(camera.matrixWorld, 1);
+  const s = state[selected].spin;
+  s.premultiply(dq.setFromAxisAngle(camUp, dx * 0.01));
+  s.premultiply(dq.setFromAxisAngle(camRight, dy * 0.01));
+  s.normalize();
+});
+const endSpin = (e) => {
+  if (!spinDrag || e.pointerId !== spinDrag.id) return;
+  spinDrag = null;
+  controls.enabled = true;
+  canvas.style.cursor = "grab";
+};
+canvas.addEventListener("pointerup", endSpin);
+canvas.addEventListener("pointercancel", endSpin);
+
 let downAt = null;
 canvas.addEventListener("pointerdown", (e) => (downAt = { x: e.clientX, y: e.clientY }));
 canvas.addEventListener("pointerup", (e) => {
@@ -304,7 +355,7 @@ canvas.addEventListener("pointermove", (e) => {
       hovered = id;
       updateOutline();
     }
-    canvas.style.cursor = id ? "pointer" : "grab";
+    canvas.style.cursor = id && id === selected && id !== "case" && !exploded ? "move" : id ? "pointer" : "grab";
   });
 });
 
@@ -340,12 +391,15 @@ renderer.setAnimationLoop(() => {
   let displaced = false;
   for (const id of PART_ORDER) {
     const s = state[id];
-    s.group.position.lerp(s.target, 1 - Math.pow(0.0015, dt));
-    if (s.group.position.distanceToSquared(s.home) > 0.0004) displaced = true;
+    s.base.lerp(s.target, 1 - Math.pow(0.0015, dt));
+    s.group.quaternion.slerp(s.spin, 1 - Math.pow(0.00002, dt));
+    // Keep the centre fixed while spinning: position = base + pivot - rotation * pivot
+    s.group.position.copy(s.pivot).applyQuaternion(s.group.quaternion).negate().add(s.pivot).add(s.base);
+    if (s.base.distanceToSquared(s.home) > 0.0004 || isSpun(s.group)) displaced = true;
   }
   for (const c of pc.cables) {
     const s = state[c.attachedTo];
-    c.group.visible = s.group.position.distanceToSquared(s.home) < 0.0004;
+    c.group.visible = s.base.distanceToSquared(s.home) < 0.0004 && !isSpun(s.group);
   }
   // Fade the glass out while anything is pulled out
   const gm = pc.glass.material;

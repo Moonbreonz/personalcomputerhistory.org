@@ -337,6 +337,13 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     quat: qBoard, fit: { ref: gpu, axis: "z", size: 3.04 }, ref: fingers,
     align: { x: ["max", pcieSlot.min.x + 0.07], y: ["center", pcieC.y], z: ["center", pcieC.z] },
   });
+  // The model's metal is near-mirror (roughness 0.25), so the case's point lights showed up as
+  // blown-out hotspots when the card was spun. A satin finish matches the real brushed aluminium.
+  const satin = { cover: 0.55, frame: 0.5, fins: 0.6 };
+  gpu.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) if (m.name in satin) m.roughness = satin[m.name];
+  });
   // Both fan rotors are one mesh in the model: split them so each spins on its own hub.
   const hubs = [find(gpu, "fan hub"), find(gpu, "fan hub.001")];
   const hubCenters = hubs.map((h) => center(boxOf(h)));
@@ -366,6 +373,12 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     if (o.isMesh) {
       o.castShadow = true;
       o.receiveShadow = true;
+      // Some downloaded models carry out-of-range values (the GPU's PCIe fingers had metalness 7.5),
+      // which reflect several times more light than possible and bloom into a white blob.
+      for (const m of [].concat(o.material)) {
+        if (m.metalness > 1) m.metalness = 1;
+        if (m.roughness > 1) m.roughness = 1;
+      }
     }
   });
   // The case is lit by the environment; its panels don't cast shadows into it.

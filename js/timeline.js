@@ -15,7 +15,7 @@ track.innerHTML = milestones
         <span class="tag">${m.tag}</span> <span class="date">/ ${m.date}</span>
         <h3>${m.title}</h3>
         <p>${tk(m.text)}</p>
-        ${m.link ? `<a class="more" href="${m.link}">See the part in 3D &rarr;</a>` : ""}
+        ${m.link ? `<a class="more" href="${m.link}" target="_blank" rel="noopener">Read the source &rarr;</a>` : ""}
       </div>
     </article>`
   )

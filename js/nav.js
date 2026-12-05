@@ -4,7 +4,6 @@ const links = [
   { href: "explore.html", label: "3D Explorer" },
   { href: "timeline.html", label: "Timeline" },
   { href: "history.html", label: "Why It Matters" },
-  { href: "build-guide.html", label: "Build Guide" },
   { href: "sources.html", label: "Sources" },
 ];
 const current = location.pathname.split("/").pop() || "index.html";
@@ -25,7 +24,7 @@ for (const [rel, href, cross] of [
 const nav = document.createElement("nav");
 nav.className = "site-nav";
 nav.innerHTML = `
-  <a class="brand" href="index.html"><span class="mark"></span>PC Evolution</a>
+  <a class="brand" href="index.html"><span class="mark"></span>PersonalComputerHistory<span class="tld">.org</span></a>
   <button class="nav-toggle" aria-label="Menu" aria-expanded="false">Menu</button>
   <ul>${links
     .map((l, i) => `<li><a href="${l.href}" class="${l.href === current ? "active" : ""}">${l.label}</a></li>`)
@@ -44,7 +43,7 @@ if (current !== "explore.html") {
   const footer = document.createElement("footer");
   footer.className = "site-footer";
   footer.innerHTML = `<div class="inner">
-    <span>PC Evolution &middot; the personal computer, 1971&ndash;today</span>
+    <span>PersonalComputerHistory.org &middot; the personal computer, 1980&ndash;today</span>
     <nav>${links.map((l) => `<a href="${l.href}">${l.label}</a>`).join("")}</nav>
   </div>`;
   document.body.append(footer);
