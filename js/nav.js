@@ -25,7 +25,7 @@ for (const [rel, href, cross] of [
 const nav = document.createElement("nav");
 nav.className = "site-nav";
 nav.innerHTML = `
-  <a class="brand" href="/"><span class="mark"></span>PersonalComputerHistory<span class="tld">.org</span></a>
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="6.5" y="3.5" width="19" height="14" rx="2.5"/><rect class="acc" x="10.5" y="9" width="5" height="2.4" rx="1"/><rect x="3.5" y="20.5" width="25" height="8" rx="2"/><rect class="acc" x="15" y="23.5" width="9" height="2" rx="1"/></svg>PersonalComputerHistory<span class="tld">.org</span></a>
   <button class="nav-toggle" aria-label="Menu" aria-expanded="false">Menu</button>
   <ul>${links
     .map((l, i) => `<li><a href="${l.href}" class="${l.href === current ? "active" : ""}">${l.label}</a></li>`)
