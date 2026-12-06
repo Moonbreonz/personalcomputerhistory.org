@@ -378,6 +378,8 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
       for (const m of [].concat(o.material)) {
         if (m.metalness > 1) m.metalness = 1;
         if (m.roughness > 1) m.roughness = 1;
+        // The motherboard's rear I/O shield is near-white bare metal and glows when spun to face the light.
+        if (m.name === "IO_Metal.001") { m.color.setHex(0x9a9ea4); m.envMapIntensity = 0.5; }
       }
     }
   });

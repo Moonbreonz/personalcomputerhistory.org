@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <!-- Security: only this site's own scripts may run (see README, "Security"). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-o7UpY689LVhnCve7U3E9E6J6h5h2aAUOB6NjtOYC6To='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Why It Matters | Personal Computer History</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -39,52 +42,61 @@
     <section class="section">
       <div class="section-head"><h2>How personal computers changed America</h2></div>
       <div class="themes stacked">
-        <article>
-          <span class="label">Culture</span>
-          <h3>Evolving culture around personal computer parts</h3>
-          <p>The growing culture surrounding personal computers and more specifically their hardware is massive. Personal computers are used in households daily for a variety of purposes. Prior to 1981, personal computer parts were not replaceable or standardized inside computers. In 1981 the release of the IBM Personal Computer (Model 5150) created the first standardization of parts (Sobel, 2021). But in the 1980s and 1990s personal computers were not as widely owned as they became in the early 2000s. With this increased ownership came better computers and the creation of more complex tools, pushing builders to prioritize better and faster hardware in their systems. This has grown into a community of personal computer builders who prioritize the fastest and best bargain parts for specific usages. Notable parts like the 1080 Ti, which was praised for its future-proofing and 4k gaming potential, positively affect the economy while poor generation launches have hurt the hardware markets and lowered trust in a brand (Wallossek et al., 2017).</p>
+        <article class="with-photo">
+          <div class="theme-text">
+            <span class="label">Culture</span>
+            <h3>Evolving culture around personal computer parts</h3>
+            <p>The growing culture surrounding personal computers and more specifically their hardware is massive. Personal computers are used in households daily for a variety of purposes. Prior to 1981, personal computer parts were not replaceable or standardized inside computers. In 1981 the release of the IBM Personal Computer (Model 5150) created the first standardization of parts (Sobel, 2021). But in the 1980s and 1990s personal computers were not as widely owned as they became in the early 2000s. With this increased ownership came better computers and the creation of more complex tools, pushing builders to prioritize better and faster hardware in their systems. This has grown into a community of personal computer builders who prioritize the fastest and best bargain parts for specific usages. Notable parts like the 1080 Ti, which was praised for its future-proofing and 4k gaming potential, positively affect the economy while poor generation launches have hurt the hardware markets and lowered trust in a brand (Wallossek et al., 2017).</p>
+          </div>
+          <figure class="theme-photo">
+            <img src="/assets/photos/gtx1080ti.webp" width="900" height="473" alt="NVIDIA GeForce GTX 1080 Ti Founders Edition graphics card" loading="lazy" decoding="async" />
+            <figcaption>GeForce GTX 1080 Ti (2017). Photo: <a href="https://commons.wikimedia.org/wiki/File:GeForce_GTX_1080ti_Front.jpg" target="_blank" rel="noopener">Kaptainvet</a>, CC BY-SA 4.0</figcaption>
+          </figure>
         </article>
-        <article>
-          <span class="label">Households</span>
-          <h3>Growing demand for personal computers in households</h3>
-          <p>Alongside enthusiast hardware culture, massive spikes in demand for personal computers inside American homes moved corporate exclusive devices to household standards. In the 1980s, Apple released the Macintosh, the first personal computer featuring a GUI and a mouse for navigation, replacing complex command line interfaces that were keyboard only and had a steep learning curve (Jobs, 1984).</p>
+        <article class="with-photo">
+          <div class="theme-text">
+            <span class="label">Households</span>
+            <h3>Growing demand for personal computers in households</h3>
+            <p>Alongside enthusiast hardware culture, massive spikes in demand for personal computers inside American homes moved corporate exclusive devices to household standards. In the 1980s, Apple released the Macintosh, the first personal computer featuring a GUI and a mouse for navigation, replacing complex command line interfaces that were keyboard only and had a steep learning curve (Jobs, 1984).</p>
+          </div>
+          <figure class="theme-photo">
+            <img src="/assets/photos/macintosh.webp" width="533" height="625" alt="Apple Macintosh 128K computer with its keyboard and mouse" loading="lazy" decoding="async" />
+            <figcaption>Apple Macintosh 128K (1984). Photo: <a href="https://commons.wikimedia.org/wiki/File:Macintosh_128k_transparency.png" target="_blank" rel="noopener">All About Apple Museum</a>, CC BY-SA 2.5 IT</figcaption>
+          </figure>
         </article>
-        <article>
-          <span class="label">Economy</span>
-          <h3>US economic reliance on personal computers</h3>
-          <p>Beyond household use personal computers became an integral part of the American economy for their computing abilities. In the 1980s affordable microprocessors and productivity software like the Microsoft apps gave businesses access to computing power originally only reserved for big business and the government, while also creating new job markets in software engineering, and IT support. By the 1990s and 2000s widespread internet access gave rise to e-commerce platforms while lowering the startup costs for cloud services like Amazon web services. And because the modern American economy now depends on this hardware to function, supply chain issues affect business more than ever before. In recent years rising prices of computer components has gouged regular consumers out of the market and heavily favored AI companies. The worst offender being RAM (Random access memory), prices climbing over 500% in the last 12 months (Killian, 2026). This has strained consumers and businesses alike for resources to afford Personal Computers while the shortage is caused by the building of data centers that require exponential amounts of RAM, leading to some personal computer builders to move to older generations of hardware to save resources.</p>
+        <article class="with-photo">
+          <div class="theme-text">
+            <span class="label">Economy</span>
+            <h3>US economic reliance on personal computers</h3>
+            <p>Beyond household use personal computers became an integral part of the American economy for their computing abilities. In the 1980s affordable microprocessors and productivity software like the Microsoft apps gave businesses access to computing power originally only reserved for big business and the government, while also creating new job markets in software engineering, and IT support. By the 1990s and 2000s widespread internet access gave rise to e-commerce platforms while lowering the startup costs for cloud services like Amazon web services. And because the modern American economy now depends on this hardware to function, supply chain issues affect business more than ever before. In recent years rising prices of computer components has gouged regular consumers out of the market and heavily favored AI companies. The worst offender being RAM (Random access memory), prices climbing over 500% in the last 12 months (Killian, 2026). This has strained consumers and businesses alike for resources to afford Personal Computers while the shortage is caused by the building of data centers that require exponential amounts of RAM, leading to some personal computer builders to move to older generations of hardware to save resources.</p>
+          </div>
+          <figure class="theme-photo">
+            <img src="/assets/photos/ibm5150.webp" width="900" height="662" alt="IBM Personal Computer 5150 with keyboard and green monochrome monitor" loading="lazy" decoding="async" />
+            <figcaption>IBM Personal Computer 5150 (1981). Photo: <a href="https://commons.wikimedia.org/wiki/File:IBM_PC_5150.jpg" target="_blank" rel="noopener">Boffy b</a>, CC BY-SA 3.0</figcaption>
+          </figure>
         </article>
       </div>
     </section>
 
     <section class="section">
-      <div class="section-head"><h2>Primary sources</h2><a class="more" href="sources.html">Works cited &rarr;</a></div>
+      <div class="section-head"><h2>Primary sources</h2><a class="more" href="/sources">Works cited &rarr;</a></div>
       <div class="primary-grid">
-        <article class="primary wide">
-          <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/1tQ5XwvjPmA" title="Steve Jobs Introduces the Macintosh" loading="lazy" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-          <div>
-            <span class="label">1984 &middot; Video</span>
-            <h3>Steve Jobs introduces the Macintosh</h3>
-            <p>This video shows Steve Jobs presenting the Macintosh computer during Apple's 1984 unveiling, demonstrating its groundbreaking graphical user interface and early features.</p>
-            <p><span class="placeholder">Context, audience, purpose and point of view.</span></p>
-          </div>
-        </article>
         <article class="primary">
-          <span class="label">1975 &middot; Artifact</span>
-          <h3><a href="https://americanhistory.si.edu/collections/object/nmah_334396">Altair 8800 Microcomputer</a></h3>
-          <p>Museum catalog entry documents the physical MITS Altair 8800 microcomputer hardware, which sparked the personal computer revolution by offering an affordable, expandable kit that allowed hobbyists and developers to build their own computer.</p>
-          <p><span class="placeholder">Context, audience, purpose and point of view.</span></p>
-        </article>
-        <article class="primary">
-          <span class="label">1981 &middot; Press release</span>
-          <h3><a href="https://www.ebsco.com/research-starters/computer-science/ibm-introduces-its-personal-computer/">IBM introduces its Personal Computer</a></h3>
-          <p>Original press release detailing the consumer launch of the IBM PC that set an open hardware standard for desktop computing.</p>
-          <p><span class="placeholder">Context, audience, purpose and point of view.</span></p>
+          <span class="label">1981 &middot; Technical manual</span>
+          <h3><a href="https://bitsavers.org/pdf/ibm/pc/pc/6025008_PC_Technical_Reference_Aug81.pdf">IBM Personal Computer <i>Technical Reference</i></a></h3>
+          <p>Manual documenting the original IBM personal computer (model 5150). Its specifications include memory maps, and explanations of the Intel 8088 microprocessor.</p>
+          <p>Published in August 1981, the manual was made for hardware engineers, and system programmers to create software that would run on it. It served to provide the detailed technical specifications of the components for building compatible hardware. And it was written from the perspective of the engineers that designed the platform. This allowed other companies to build compatible computers that followed the same infrastructure, and led to reduced prices for consumers in turn growing the industry.</p>
         </article>
         <article class="primary">
           <span class="label">2003 &middot; Press release</span>
           <h3><a href="https://www.intel.com/pressroom/archive/releases/2003/20030312comp.htm">Intel launches Centrino mobile technology</a></h3>
           <p>This press release details the launch of Intel&rsquo;s Centrino hardware platform, which integrated networking, a dedicated mobile CPU, and chipset power management directly into a computer's motherboard. This shifted personal computing away from stationary desktops and allowed for mobile work.</p>
+          <p><span class="placeholder">Context, audience, purpose and point of view.</span></p>
+        </article>
+        <article class="primary">
+          <span class="label">2005 &middot; News release</span>
+          <h3><a href="https://www.intel.com/pressroom/archive/releases/2005/20050418comp.htm">Dual core era begins</a></h3>
+          <p>This news release details the unveiling and first usage of dual core CPUs manufactured by Intel for commercial use in computing.</p>
           <p><span class="placeholder">Context, audience, purpose and point of view.</span></p>
         </article>
       </div>
@@ -139,7 +151,7 @@
       <div class="prose">
         <p>Seemingly small parts of our days and routine activities rely on enormous amounts of backend work only made possible by this technology. Personal computers impact everything from how you find information to how the world's economy functions and how news spreads across the planet.</p>
         <p><span class="placeholder">Historical significance: what changed, who benefited, who was harmed or left out, and how it connects to later developments in American history.</span></p>
-        <p style="margin-top:1.5rem"><a class="btn" href="timeline.html">See the timeline &rarr;</a></p>
+        <p class="mt-lg"><a class="btn" href="/timeline">See the timeline &rarr;</a></p>
       </div>
     </section>
   </main>

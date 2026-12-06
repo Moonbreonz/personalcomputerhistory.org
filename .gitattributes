@@ -1,0 +1,6 @@
+# Keep LF line endings everywhere: explore.html's Content Security Policy allows its import map by an exact hash,
+# which would stop matching if line endings changed.
+* text=auto eol=lf
+*.glb binary
+*.webp binary
+*.png binary

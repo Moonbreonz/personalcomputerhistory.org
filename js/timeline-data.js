@@ -1,5 +1,5 @@
-// The 10 biggest moments in personal computer history from 1980 to today, shown on timeline.html.
-// Anything before 1980 belongs in the historical context on history.html, not here.
+// The 10 biggest moments in personal computer history from 1980 to 2026, shown on /timeline.
+// Anything before 1980 belongs in the historical context on /why-it-matters, not here.
 // `link` points to the source for each event (shown as "Read more"). Keep it to 10 entries max.
 export const milestones = [
   {

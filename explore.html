@@ -2,14 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <!-- Security: only this site's own scripts may run (see README, "Security"). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-o7UpY689LVhnCve7U3E9E6J6h5h2aAUOB6NjtOYC6To='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>3D Explorer | Personal Computer History</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      "three": "/vendor/three/build/three.module.js",
+      "three/addons/": "/vendor/three/examples/jsm/"
     }
   }
   </script>
@@ -30,25 +33,20 @@
         <div class="swatches" id="rgb-swatches"></div>
       </div>
     </div>
-    <div class="hint">Drag to rotate &middot; Right-drag to pan &middot; Scroll/pinch to zoom &middot; Click a part, then drag it to spin it</div>
+    <div class="hint">Drag to rotate &middot; Right-drag to pan &middot; Scroll/pinch to zoom &middot; Click a part, click it again to view it on its own, drag it to spin it</div>
 
     <aside id="part-panel" class="part-panel" aria-live="polite">
       <button class="close" aria-label="Close">&times;</button>
       <span class="era"></span>
       <h2></h2>
       <p class="summary"></p>
+      <button class="solo-btn" type="button">View on its own</button>
       <ul class="history"></ul>
-      <a class="timeline-link" href="timeline.html">Explore the personal computer timeline &rarr;</a>
+      <a class="timeline-link" href="/timeline">Explore the personal computer timeline &rarr;</a>
     </aside>
   </main>
   <script src="js/nav.js"></script>
-  <script>
-    // Show script errors on screen instead of a stuck loading message.
-    window.addEventListener("error", (e) => {
-      const l = document.getElementById("loading");
-      if (l) l.textContent = "Error: " + e.message;
-    });
-  </script>
+  <script src="/js/load-error.js"></script>
   <script type="module" src="js/explorer.js"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "/vendor/three-mesh-bvh/build/index.module.js";
 import { parts as partInfo } from "./parts-data.js";
 import { buildPC, PART_ORDER } from "./pc/build.js";
 import { buildRealPC } from "./pc/realbuild.js";
@@ -26,12 +27,25 @@ const quality = ["mobile", "desktop"].includes(params.get("quality")) ? params.g
 const lite = quality === "mobile";
 
 // ---------- Renderer ----------
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.5 : 2));
+// No antialias here: the scene is drawn through the post-processing composer's own buffers,
+// so the canvas's multisampling never touched the 3D edges and only cost memory and bandwidth.
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+const maxPixelRatio = Math.min(window.devicePixelRatio, lite ? 1.5 : 2);
+let pixelRatio = maxPixelRatio; // adaptResolution() may lower this on a GPU that can't keep up
+renderer.setPixelRatio(pixelRatio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
 renderer.shadowMap.enabled = !lite;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// The light never moves, so the shadow map is only redrawn when something in the scene does (see the render loop).
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+
+// Hover and click picking test the mouse ray against the models. The motherboard alone is ~800k triangles,
+// so each mesh gets a bounding-volume tree (built in the background after load) to make that near-instant.
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0d12);
@@ -94,6 +108,7 @@ composer.addPass(new OutputPass());
 function resize() {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(w, h, false);
   composer.setPixelRatio(renderer.getPixelRatio());
   composer.setSize(w, h);
@@ -125,7 +140,27 @@ if (lite) pc.root.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = 
 scene.add(pc.root);
 const view = pc.view;
 // Handy for debugging in the browser console.
-window.pcExplorer = { pc, scene, camera, controls, THREE };
+window.pcExplorer = { pc, scene, camera, controls, renderer, THREE };
+
+// Build the picking trees a few meshes at a time between frames (about a second of work in all),
+// so loading isn't held up. Until a mesh has its tree, picking still works the slow way.
+{
+  const queue = [];
+  pc.root.traverse((o) => o.isMesh && !o.geometry.boundsTree && queue.push(o.geometry));
+  const idle = window.requestIdleCallback
+    ? (f) => requestIdleCallback(f, { timeout: 250 })
+    : (f) => setTimeout(() => f({ timeRemaining: () => 8 }), 50);
+  const step = (deadline) => {
+    // Use the idle time offered, or ~6 ms if the page never goes idle (then this still finishes in seconds).
+    const until = performance.now() + Math.max(6, deadline.timeRemaining() - 2);
+    do {
+      const g = queue.pop();
+      if (g && !g.boundsTree) g.computeBoundsTree();
+    } while (queue.length && performance.now() < until);
+    if (queue.length) idle(step);
+  };
+  idle(step);
+}
 camera.position.copy(view.cameraStart);
 controls.target.copy(view.target);
 interior.position.copy(view.interiorLight);
@@ -155,7 +190,7 @@ function applyRGB(color) {
     m.emissiveIntensity = on ? m.userData.rgbStrength : 0;
   }
   if (on) rgbLight.color.copy(color);
-  rgbLight.intensity = on ? 3 : 0;
+  rgbLight.userData.full = on ? 3 : 0; // the render loop eases toward this (and to 0 when a part is shown on its own)
 }
 function setRGBMode(mode, save = true) {
   rgbMode = mode;
@@ -167,10 +202,11 @@ function setRGBMode(mode, save = true) {
 }
 const swatches = document.getElementById("rgb-swatches");
 swatches.innerHTML =
-  rgbPresets.map(([c, name]) => `<button data-mode="${c}" title="${name}" aria-label="${name}" style="--sw:${c}"></button>`).join("") +
+  rgbPresets.map(([c, name]) => `<button data-mode="${c}" title="${name}" aria-label="${name}"></button>`).join("") +
   `<button data-mode="rainbow" class="rainbow" title="Rainbow" aria-label="Rainbow"></button>` +
   `<label class="custom" title="Pick any colour"><input type="color" value="#ffffff" aria-label="Custom colour"></label>` +
   `<button data-mode="off" class="off" title="Lights off" aria-label="Lights off">&times;</button>`;
+swatches.querySelectorAll("button[data-mode^='#']").forEach((b) => b.style.setProperty("--sw", b.dataset.mode));
 const customColor = swatches.querySelector("input[type=color]");
 swatches.addEventListener("click", (e) => {
   const b = e.target.closest("button");
@@ -201,7 +237,9 @@ const isSpun = (group) => Math.abs(group.quaternion.w) < 0.9995;
 
 // ---------- State: selection, explode, camera focus ----------
 let selected = null;
+let solo = false; // second click on the selected part: show it on its own
 let hovered = null;
+const soloBtn = panel.querySelector(".solo-btn");
 let exploded = false;
 let camAnim = null;
 
@@ -209,7 +247,8 @@ const offsetOf = (pose, id) => new THREE.Vector3(...(pose[id] || [0, 0, 0]));
 const currentPose = () => (exploded ? view.explode : selected ? view.select[selected] || {} : {});
 
 function updateOutline() {
-  outline.selectedObjects = [selected && state[selected].group, hovered && hovered !== selected && state[hovered].group].filter(Boolean);
+  // On its own, the part needs no outline.
+  outline.selectedObjects = solo ? [] : [selected && state[selected].group, hovered && hovered !== selected && state[hovered].group].filter(Boolean);
 }
 
 function applyState() {
@@ -218,7 +257,9 @@ function applyState() {
 
   if (selected && selected !== "case") {
     const s = state[selected];
-    focus(s.center.clone().add(offsetOf(pose, selected)), Math.max(3.2, Math.min(s.size * 2.4, 12)));
+    // On its own the part fills more of the view.
+    const dist = solo ? Math.max(1.6, Math.min(s.size * 1.7, 10)) : Math.max(3.2, Math.min(s.size * 2.4, 12));
+    focus(s.center.clone().add(offsetOf(pose, selected)), dist);
   } else if (exploded) {
     focus(view.explodeTarget, 17);
   } else {
@@ -226,6 +267,8 @@ function applyState() {
   }
 
   updateOutline();
+  soloBtn.textContent = solo ? "Show the whole computer" : "View on its own";
+  soloBtn.hidden = !selected || selected === "case";
   partList.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.id === selected));
   explodeBtn.classList.toggle("active", exploded);
   explodeBtn.textContent = exploded ? "Assemble" : "Explode view";
@@ -238,6 +281,7 @@ controls.addEventListener("start", () => (camAnim = null));
 
 function select(id) {
   if (selected && selected !== id) state[selected].spin.identity(); // let the last part ease back
+  if (selected !== id) solo = false;
   selected = id;
   if (id) openPanel(id);
   else panel.classList.remove("open");
@@ -247,15 +291,18 @@ function select(id) {
 function openPanel(id) {
   const p = partInfo[id];
   const years = p.history.map((h) => h.year);
-  panel.querySelector(".era").textContent = `${Math.min(...years)} – today`;
+  panel.querySelector(".era").textContent = `${Math.min(...years)} – 2026`;
   panel.querySelector("h2").textContent = p.name;
   panel.querySelector(".summary").textContent = p.summary;
   // "PLACEHOLDER:" text gets the Draft badge; each entry links its source or flags that one is needed.
   const tk = (s) => (s.startsWith("PLACEHOLDER:") ? `<span class="placeholder">${s.slice(12).trim()}</span>` : s);
   panel.querySelector(".history").innerHTML = p.history
-    .map((h) => `<li><span class="year">${h.year}</span><h3>${h.title}</h3><p>${tk(h.text)}</p>${
+    // Quoted entries ("by" set) show the text in quotation marks, credited to who said it.
+    .map((h) => `<li><span class="year">${h.year}</span><h3>${h.title}</h3>${
+      h.by ? `<blockquote>&ldquo;${h.text}&rdquo;</blockquote>` : `<p>${tk(h.text)}</p>`
+    }${
       h.source
-        ? `<a class="src" href="${h.source}" target="_blank" rel="noopener">Source &rarr;</a>`
+        ? `<a class="src" href="${h.source}" target="_blank" rel="noopener">${h.by ? `&mdash; ${h.by}` : "Source"} &rarr;</a>`
         : `<span class="src missing">Source needed</span>`
     }</li>`)
     .join("");
@@ -277,8 +324,15 @@ resetBtn.addEventListener("click", () => {
   camera.position.copy(view.cameraStart);
   controls.target.copy(view.target);
 });
+function setSolo(on) {
+  solo = on && !!selected && selected !== "case";
+  if (!solo && selected) state[selected].spin.identity(); // back in the case, it eases back into place
+  applyState();
+}
+soloBtn.addEventListener("click", () => setSolo(!solo));
 panel.querySelector(".close").addEventListener("click", () => select(null));
-window.addEventListener("keydown", (e) => e.key === "Escape" && select(null));
+// Esc steps back: first out of "on its own", then out of the selection.
+window.addEventListener("keydown", (e) => e.key === "Escape" && (solo ? setSolo(false) : select(null)));
 
 // ---------- Picking ----------
 const raycaster = new THREE.Raycaster();
@@ -289,13 +343,21 @@ function partAt(e) {
   const rect = canvas.getBoundingClientRect();
   pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
+  const hits = [];
   for (const hit of raycaster.intersectObjects(pickRoots, true)) {
     if (hit.object.userData.noPick || !hit.object.visible) continue;
     let o = hit.object;
     while (o && !o.userData.partId) o = o.parent;
-    if (o) return o.userData.partId;
+    if (o && o.visible) hits.push({ id: o.userData.partId, distance: hit.distance });
   }
-  return null;
+  if (!hits.length) return null;
+  // Parts mounted flat on the board (like the SSD under its M.2 cover) sit just behind a motherboard
+  // surface: if the click lands on the board with another part within ~1 cm behind it, pick that part.
+  if (hits[0].id === "motherboard") {
+    const under = hits.find((h) => h.id !== "motherboard" && h.distance - hits[0].distance < 0.1);
+    if (under) return under.id;
+  }
+  return hits[0].id;
 }
 
 // ---------- Spin the selected part ----------
@@ -306,7 +368,7 @@ const camRight = new THREE.Vector3();
 const camUp = new THREE.Vector3();
 const dq = new THREE.Quaternion();
 canvas.parentElement.addEventListener("pointerdown", (e) => {
-  if (e.target !== canvas || e.button !== 0 || !selected || selected === "case" || exploded) return;
+  if (e.target !== canvas || e.button !== 0 || !selected || selected === "case" || (exploded && !solo)) return;
   if (partAt(e) !== selected) return;
   controls.enabled = false;
   spinDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -341,7 +403,13 @@ canvas.addEventListener("pointerdown", (e) => (downAt = { x: e.clientX, y: e.cli
 canvas.addEventListener("pointerup", (e) => {
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
   const id = partAt(e);
-  select(id === selected ? null : id);
+  if (solo) {
+    if (id !== selected) setSolo(false); // clicking empty space brings the rest of the computer back
+  } else if (id && id === selected && id !== "case") {
+    setSolo(true); // second click: view it on its own
+  } else {
+    select(id);
+  }
 });
 let hoverQueued = false;
 canvas.addEventListener("pointermove", (e) => {
@@ -355,13 +423,13 @@ canvas.addEventListener("pointermove", (e) => {
       hovered = id;
       updateOutline();
     }
-    canvas.style.cursor = id && id === selected && id !== "case" && !exploded ? "move" : id ? "pointer" : "grab";
+    canvas.style.cursor = id && id === selected && id !== "case" && (!exploded || solo) ? "move" : id ? "pointer" : "grab";
   });
 });
 
-// Deep links: explore.html?part=gpu opens that part, ?explode=1 starts exploded.
+// Deep links: /explore?part=gpu opens that part, ?explode=1 starts exploded.
 exploded = params.has("explode");
-if (state[params.get("part")]) select(params.get("part"));
+if (Object.hasOwn(state, params.get("part") ?? "")) select(params.get("part"));
 else applyState();
 
 // ---------- Render loop ----------
@@ -383,9 +451,51 @@ function updateViewOffset(dt) {
   else camera.setViewOffset(w, h, viewOffset.x, viewOffset.y, w, h);
 }
 
+// Shadows: redraw the shadow map when a part moves, turns or hides; otherwise every third frame,
+// so the spinning fans' shadows still turn.
+const lastPose = new Map();
+let shadowTick = 0;
+function sceneMoved() {
+  let moved = false;
+  for (const id of PART_ORDER) {
+    const g = state[id].group;
+    let p = lastPose.get(id);
+    if (!p) lastPose.set(id, (p = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), visible: null }));
+    if (p.visible !== g.visible || p.pos.distanceToSquared(g.position) > 1e-10 || 1 - Math.abs(p.quat.dot(g.quaternion)) > 1e-9) {
+      moved = true;
+      p.pos.copy(g.position);
+      p.quat.copy(g.quaternion);
+      p.visible = g.visible;
+    }
+  }
+  return moved;
+}
+
+// Adaptive resolution: if the GPU stays under ~40 fps, step the render resolution down a little,
+// never below the screen's own 1x. It only ever steps down, so it can't flicker back and forth.
+const perf = { frames: 0, time: 0, slow: 0, warmup: 3 };
+function adaptResolution(rawDt) {
+  if (document.hidden || rawDt > 0.25) return; // tab switches and one-off stalls aren't the GPU's speed
+  perf.frames++;
+  perf.time += rawDt;
+  if (perf.time < 1) return;
+  const avg = perf.time / perf.frames;
+  perf.frames = perf.time = 0;
+  if (perf.warmup > 0) return void perf.warmup--; // shaders compile and models upload in the first seconds
+  perf.slow = avg > 1 / 40 ? perf.slow + 1 : 0;
+  const floor = Math.min(1, maxPixelRatio);
+  if (perf.slow >= 2 && pixelRatio > floor) {
+    pixelRatio = Math.max(floor, pixelRatio - 0.25);
+    perf.slow = 0;
+    resize();
+  }
+}
+
 let firstFrame = true;
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.05);
+  adaptResolution(rawDt);
 
   // Parts glide toward their targets
   let displaced = false;
@@ -396,15 +506,24 @@ renderer.setAnimationLoop(() => {
     // Keep the centre fixed while spinning: position = base + pivot - rotation * pivot
     s.group.position.copy(s.pivot).applyQuaternion(s.group.quaternion).negate().add(s.pivot).add(s.base);
     if (s.base.distanceToSquared(s.home) > 0.0004 || isSpun(s.group)) displaced = true;
+    s.group.visible = !solo || id === selected || id === "case"; // on its own: the case stays, other parts hide
   }
   for (const c of pc.cables) {
     const s = state[c.attachedTo];
-    c.group.visible = s.base.distanceToSquared(s.home) < 0.0004 && !isSpun(s.group);
+    c.group.visible = !solo && s.base.distanceToSquared(s.home) < 0.0004 && !isSpun(s.group);
   }
   // Fade the glass out while anything is pulled out
   const gm = pc.glass.material;
   gm.opacity = THREE.MathUtils.lerp(gm.opacity, displaced ? 0 : 0.22, 1 - Math.pow(0.002, dt));
   for (const m of pc.glass.meshes) m.visible = gm.opacity > 0.005;
+
+  // Dim the case lights while a part is shown on its own: the part is pulled out near them and
+  // spinning it into their glare blows it out, but the empty case still needs some light.
+  const lk = 1 - Math.pow(0.01, dt);
+  const dim = solo ? 0.3 : 1;
+  interior.userData.full ??= interior.intensity;
+  interior.intensity = THREE.MathUtils.lerp(interior.intensity, interior.userData.full * dim, lk);
+  rgbLight.intensity = THREE.MathUtils.lerp(rgbLight.intensity, (rgbLight.userData.full || 0) * dim, lk);
 
   for (const s of pc.spinners) s.obj.rotateOnAxis(s.axis, dt * 6);
   if (rgbMode === "rainbow") applyRGB(rgbColor.setHSL((clock.elapsedTime * 0.08) % 1, 1, 0.55));
@@ -421,6 +540,7 @@ renderer.setAnimationLoop(() => {
 
   updateViewOffset(dt);
   controls.update();
+  if (renderer.shadowMap.enabled && (sceneMoved() || (pc.spinners.length && ++shadowTick % 3 === 0))) renderer.shadowMap.needsUpdate = true;
   composer.render();
   if (firstFrame) {
     firstFrame = false;

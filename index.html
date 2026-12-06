@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <!-- Security: only this site's own scripts may run (see README, "Security"). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-o7UpY689LVhnCve7U3E9E6J6h5h2aAUOB6NjtOYC6To='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Personal Computer History: Evolution and Impact of Modern Personal Computers</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -11,36 +14,36 @@
     <section class="tile b-hero">
       <img src="assets/parts/pc.webp" alt="The 3D reference build: a black mid-tower with an RTX 5090, liquid cooler and RGB memory" />
       <div class="intro">
-        <span class="label">1980s &rarr; today</span>
+        <span class="label">1980s &rarr; 2026</span>
         <h1>Evolution and Impact of Modern Personal Computers</h1>
         <p>Have you ever wondered how roughly 80% of households in America own some form of personal computer?</p>
         <div class="cta">
-          <a class="btn" href="explore.html">Open the 3D explorer</a>
-          <a class="btn ghost" href="timeline.html">Timeline</a>
+          <a class="btn" href="/explore">Open the 3D explorer</a>
+          <a class="btn ghost" href="/timeline">Timeline</a>
         </div>
       </div>
     </section>
 
-    <a class="tile b-gpu" href="explore.html?part=gpu">
+    <a class="tile b-gpu" href="/explore?part=gpu">
       <img src="assets/parts/gpu.webp" alt="" loading="lazy" />
       <span class="arrow">&nearr;</span>
       <div class="cap"><h3>Graphics card</h3><span class="mono">since 1981</span></div>
     </a>
-    <a class="tile b-cpu" href="explore.html?part=cpu">
+    <a class="tile b-cpu" href="/explore?part=cpu">
       <img src="assets/parts/cpu.webp" alt="" loading="lazy" />
       <span class="arrow">&nearr;</span>
       <div class="cap"><h3>Processor</h3><span class="mono">since 1981</span></div>
     </a>
 
-    <a class="tile text-tile b-time" href="timeline.html">
+    <a class="tile text-tile b-time" href="/timeline">
       <span class="arrow">&nearr;</span>
       <div>
         <span class="label">Timeline</span>
-        <h2 style="margin-top:.6rem">Evolution of the Personal Computer</h2>
+        <h2 class="mt-sm">Evolution of the Personal Computer</h2>
       </div>
-      <div class="years"><span>1981</span><span>1984</span><span>1995</span><span>1999</span><span>2003</span><span>2005</span><span>2008</span><span>2017</span><span>2020</span><span>2026</span></div>
+      <div class="years"><span>1981</span><span>1984</span><span>1995</span><span>2005</span><span>2017</span><span>2026</span></div>
     </a>
-    <a class="tile text-tile b-why" href="history.html">
+    <a class="tile text-tile b-why" href="/why-it-matters">
       <span class="arrow">&nearr;</span>
       <span class="label">Why it matters</span>
       <div class="why-stat">
@@ -54,7 +57,7 @@
       </div>
     </a>
 
-    <a class="tile b-mb" href="explore.html?part=motherboard">
+    <a class="tile b-mb" href="/explore?part=motherboard">
       <img src="assets/parts/motherboard.webp" alt="" loading="lazy" />
       <span class="arrow">&nearr;</span>
       <div class="cap"><h3>Motherboard</h3><span class="mono">since 1981</span></div>

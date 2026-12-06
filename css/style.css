@@ -143,7 +143,7 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
 .big-num small { font-size: 1rem; color: var(--muted); letter-spacing: 0; font-weight: 400; margin-left: .3rem; }
 
 .years { display: flex; justify-content: space-between; align-items: end; gap: .3rem; padding-top: 1.4rem; border-top: 1px solid var(--line); position: relative; }
-.years span { font-family: var(--mono); font-size: .72rem; color: var(--muted); position: relative; padding-top: .4rem; }
+.years span { font-family: var(--mono); font-size: .95rem; font-weight: 500; color: var(--text); position: relative; padding-top: .4rem; }
 .years span::before { content: ""; position: absolute; top: -1.4rem; left: 50%; width: 1px; height: .9rem; background: var(--line-2); }
 .years span:first-child::before, .years span:last-child::before { background: var(--accent); height: 1.2rem; }
 
@@ -213,6 +213,7 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
 .history .year { font-family: var(--mono); font-size: .75rem; color: var(--accent); }
 .history h3 { font-size: .98rem; letter-spacing: -0.01em; margin: .15rem 0 .2rem; }
 .history p { color: var(--muted); font-size: .88rem; }
+.history blockquote { color: var(--muted); font-size: .88rem; font-style: italic; border-left: 2px solid var(--line-2); padding-left: .7rem; margin: .1rem 0 0; }
 
 /* ---------- Timeline ---------- */
 .timeline-page { padding: 3rem 0 3rem; }
@@ -238,12 +239,12 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
 .event:hover { border-color: var(--line-2); }
 .event .year { font-size: 4.4rem; font-weight: 600; letter-spacing: -0.06em; line-height: .9; }
 .event .dot { display: none; }
-.event .body { margin-top: auto; padding-top: 2rem; }
+.event .body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding-top: 2rem; }
 .event .tag { font-family: var(--mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
 .event .date { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
 .event h3 { font-size: 1.45rem; margin: .5rem 0 .5rem; }
 .event p { color: var(--muted); font-size: .93rem; }
-.event .more { display: inline-flex; margin-top: 1rem; font-size: .85rem; border-bottom: 1px solid var(--line-2); }
+.event .more { display: inline-flex; margin-top: auto; padding-top: 1rem; font-size: .85rem; border-bottom: 1px solid var(--line-2); }
 .event .more:hover { border-color: var(--text); }
 
 /* ---------- History ---------- */
@@ -347,11 +348,11 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
 .primary p + p { margin-top: .6rem; }
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .themes .label, .primary .label { display: block; font-family: var(--mono); font-size: .72rem; color: var(--accent); margin-bottom: 1.4rem; }
-.primary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.primary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .primary.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.6rem; align-items: start; }
 .primary h3 a:hover { color: var(--accent); }
-.video { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
-.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* A card left alone on the last row spans the full width. */
+.primary-grid > .primary:not(.wide):nth-child(odd):last-child { grid-column: 1 / -1; }
 .decades { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .decade ul { list-style: none; display: grid; gap: .55rem; }
 .decade li { color: var(--muted); font-size: .92rem; padding-left: 1rem; position: relative; }
@@ -394,4 +395,27 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
 .why-points span { display: block; font-family: var(--mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin-bottom: .35rem; }
 @media (max-width: 700px) {
   .why-points { grid-template-columns: 1fr; gap: 10px; }
+}
+
+/* Explorer: "View on its own" toggle in the part panel */
+.part-panel .solo-btn { margin: 0 0 1rem; padding: .5rem .9rem; border-radius: 999px; border: 1px solid var(--line-2); background: var(--tile-2); color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; }
+.part-panel .solo-btn:hover { border-color: var(--text); }
+.part-panel .solo-btn[hidden] { display: none; }
+
+/* Spacing helpers (used instead of inline style attributes, which the Content Security Policy blocks) */
+.mt-sm { margin-top: .6rem; }
+.mt-lg { margin-top: 1.5rem; }
+
+/* Essay paragraphs on /why-it-matters with a photo beside them */
+.themes > article.with-photo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 2rem; align-items: center; }
+.themes > article.with-photo:nth-child(even) { grid-template-columns: 300px minmax(0, 1fr); }
+.themes > article.with-photo:nth-child(even) .theme-photo { order: -1; }
+.theme-photo { margin: 0; }
+.theme-photo img { display: block; width: 100%; height: 220px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .8rem; }
+.theme-photo figcaption { margin-top: .5rem; font-family: var(--mono); font-size: .68rem; color: var(--muted); line-height: 1.5; }
+.theme-photo figcaption a { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .themes > article.with-photo, .themes > article.with-photo:nth-child(even) { grid-template-columns: 1fr; gap: 1rem; }
+  .themes > article.with-photo .theme-photo { order: -1; }
+  .theme-photo img { height: 200px; }
 }

@@ -12,7 +12,7 @@ track.innerHTML = milestones
     (m) => `<article class="event">
       <span class="year">${m.year}</span><div class="dot"></div>
       <div class="body">
-        <span class="tag">${m.tag}</span> <span class="date">/ ${m.date}</span>
+        <div class="meta"><span class="tag">${m.tag}</span> <span class="date">/ ${m.date}</span></div>
         <h3>${m.title}</h3>
         <p>${tk(m.text)}</p>
         ${m.link ? `<a class="more" href="${m.link}" target="_blank" rel="noopener">Read the source &rarr;</a>` : ""}

@@ -1,12 +1,13 @@
 // Shared header and footer, injected on every page so links live in one place.
 const links = [
-  { href: "index.html", label: "Home" },
-  { href: "explore.html", label: "3D Explorer" },
-  { href: "timeline.html", label: "Timeline" },
-  { href: "history.html", label: "Why It Matters" },
-  { href: "sources.html", label: "Sources" },
+  { href: "/", label: "Home" },
+  { href: "/explore", label: "3D Explorer" },
+  { href: "/timeline", label: "Timeline" },
+  { href: "/why-it-matters", label: "Why It Matters" },
+  { href: "/sources", label: "Sources" },
 ];
-const current = location.pathname.split("/").pop() || "index.html";
+// Pages are served without ".html" (e.g. /timeline); local servers may still show it.
+const current = "/" + location.pathname.split("/").pop().replace(/\.html$/, "").replace(/^index$/, "");
 
 // Web fonts (falls back to system fonts if offline).
 for (const [rel, href, cross] of [
@@ -24,7 +25,7 @@ for (const [rel, href, cross] of [
 const nav = document.createElement("nav");
 nav.className = "site-nav";
 nav.innerHTML = `
-  <a class="brand" href="index.html"><span class="mark"></span>PersonalComputerHistory<span class="tld">.org</span></a>
+  <a class="brand" href="/"><span class="mark"></span>PersonalComputerHistory<span class="tld">.org</span></a>
   <button class="nav-toggle" aria-label="Menu" aria-expanded="false">Menu</button>
   <ul>${links
     .map((l, i) => `<li><a href="${l.href}" class="${l.href === current ? "active" : ""}">${l.label}</a></li>`)
@@ -39,11 +40,11 @@ toggle.addEventListener("click", () => {
 });
 
 // Footer on every page except the full-screen 3D explorer.
-if (current !== "explore.html") {
+if (current !== "/explore") {
   const footer = document.createElement("footer");
   footer.className = "site-footer";
   footer.innerHTML = `<div class="inner">
-    <span>PersonalComputerHistory.org &middot; the personal computer, 1980&ndash;today</span>
+    <span>PersonalComputerHistory.org &middot; The Personal Computer, 1980&ndash;2026</span>
     <nav>${links.map((l) => `<a href="${l.href}">${l.label}</a>`).join("")}</nav>
   </div>`;
   document.body.append(footer);
