@@ -54,7 +54,8 @@ p a:hover, .link:hover { text-decoration-color: var(--text); }
 
 /* ---------- Nav ---------- */
 .site-nav {
-  height: var(--nav-h); position: sticky; top: 0; z-index: 50;
+  /* flex-shrink: 0 keeps the bar full height: body is a flex column, and long pages squashed it. */
+  height: var(--nav-h); flex-shrink: 0; position: sticky; top: 0; z-index: 50;
   display: flex; align-items: center; gap: 2rem; padding: 0 1.5rem;
   background: rgba(12, 13, 16, .85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line);
 }
@@ -72,7 +73,7 @@ p a:hover, .link:hover { text-decoration-color: var(--text); }
 }
 
 /* ---------- Footer ---------- */
-.site-footer { border-top: 1px solid var(--line); padding: 1.6rem 1.5rem 2rem; font-size: .85rem; color: var(--muted); }
+.site-footer { flex-shrink: 0; border-top: 1px solid var(--line); padding: 1.6rem 1.5rem 2rem; font-size: .85rem; color: var(--muted); }
 .site-footer .inner { max-width: var(--wrap); margin: 0 auto; display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; }
 .site-footer a:hover { color: var(--text); }

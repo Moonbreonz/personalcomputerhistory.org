@@ -23,7 +23,7 @@ The live site is https://personalcomputerhistory.org, published by GitHub Pages 
 | `index.html` | Home page (`/`) |
 | `explore.html` | 3D explorer (`/explore`): rotate the computer, click a part to pop it out, click it again to view it on its own, drag it to spin it |
 | `timeline.html` | Timeline (`/timeline`): 10 milestones, 1981 to 2026, each linked to its source |
-| `why-it-matters.html` | Historical significance (`/why-it-matters`): question, thesis, context, primary sources, decades |
+| `why-it-matters.html` | Historical Importance (`/why-it-matters`): question, thesis, context, primary sources, decades |
 | `sources.html` | Works cited and 3D model credits (`/sources`) |
 | `assets/parts/*.webp` | Renders of the whole PC and each part, used on the home page (taken from the 3D scene) |
 | `css/style.css` | All styles, including mobile breakpoints |

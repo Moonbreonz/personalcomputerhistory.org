@@ -3,7 +3,7 @@ const links = [
   { href: "/", label: "Home" },
   { href: "/explore", label: "3D Explorer" },
   { href: "/timeline", label: "Timeline" },
-  { href: "/why-it-matters", label: "Why It Matters" },
+  { href: "/why-it-matters", label: "Historical Importance" },
   { href: "/sources", label: "Sources" },
 ];
 // Pages are served without ".html" (e.g. /timeline); local servers may still show it.
