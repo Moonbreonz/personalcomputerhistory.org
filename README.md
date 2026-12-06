@@ -50,6 +50,8 @@ The live site is https://personalcomputerhistory.org, published by GitHub Pages 
 - **Real models vs built-in:** the explorer loads the real models from `models/`. Phones get `models/mobile`, PCs get `models/desktop`. Force one with `?quality=mobile` or `?quality=desktop`. If the models fail to load it falls back to the built-in, code-drawn PC; `?builtin` forces that.
 - **Replacing a model:** compress the new `.glb` into both folders with the same file name (`case`, `motherboard`, `cpu`, `cooler`, `ram`, `gpu`, `storage`), then adjust its placement in `js/pc/realbuild.js`. It finds parts by node name, so a different model needs the names updated.
 - **Tweak how parts move:** edit `SELECT_POSES` and `EXPLODE_POSE` in `js/pc/build.js`.
+- **After changing CSS or JS:** bump the `?v=` number on the `style.css`, `nav.js`, `explorer.js` and `timeline.js` links in every page (e.g. `?v=20261205` → today's date). GitHub Pages lets browsers keep files for 10 minutes, and without a new number visitors can get the new page with the old stylesheet.
+- **Old address:** `history.html` only redirects to `/why-it-matters`, so old links still work. Keep it.
 
 ## Security
 
