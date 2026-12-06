@@ -1,4 +1,4 @@
-// Shared PBR materials. Highlighting uses an outline pass, so sharing is safe.
+// shared materials (highlight is an outline pass so sharing is fine)
 import * as THREE from "three";
 
 const std = (color, metalness, roughness, extra = {}) =>
@@ -22,7 +22,7 @@ export const M = {
   choke: std(0x55585e, 0.6, 0.45),
 };
 
-/** Self-lit material for RGB lighting; values above 1 trigger bloom. */
+/** emissive for RGB, over 1 blooms */
 export function glow(color, intensity = 3, map = null) {
   return new THREE.MeshStandardMaterial({
     color: 0x000000,
@@ -33,7 +33,7 @@ export function glow(color, intensity = 3, map = null) {
   });
 }
 
-/** Transparent sticker/print material for text and logos. */
+/** see-through material for stickers/logos */
 export function decal(map, extra = {}) {
   return new THREE.MeshStandardMaterial({
     map,

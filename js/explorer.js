@@ -20,29 +20,27 @@ const explodeBtn = document.getElementById("btn-explode");
 const resetBtn = document.getElementById("btn-reset");
 const params = new URLSearchParams(location.search);
 
-// ---------- Quality: phones get compressed models and lighter rendering ----------
-// Override with ?quality=mobile or ?quality=desktop.
+// ---------- Quality: phones get lighter models + rendering ----------
+// force with ?quality=mobile or ?quality=desktop
 const isPhone = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 900;
 const quality = ["mobile", "desktop"].includes(params.get("quality")) ? params.get("quality") : isPhone ? "mobile" : "desktop";
 const lite = quality === "mobile";
 
 // ---------- Renderer ----------
-// No antialias here: the scene is drawn through the post-processing composer's own buffers,
-// so the canvas's multisampling never touched the 3D edges and only cost memory and bandwidth.
+// no AA: the composer renders to its own buffers so canvas MSAA did nothing
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
 const maxPixelRatio = Math.min(window.devicePixelRatio, lite ? 1.5 : 2);
-let pixelRatio = maxPixelRatio; // adaptResolution() may lower this on a GPU that can't keep up
+let pixelRatio = maxPixelRatio; // can drop if fps is low
 renderer.setPixelRatio(pixelRatio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
 renderer.shadowMap.enabled = !lite;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-// The light never moves, so the shadow map is only redrawn when something in the scene does (see the render loop).
+// light never moves, so only redraw shadows when something moves (render loop)
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 
-// Hover and click picking test the mouse ray against the models. The motherboard alone is ~800k triangles,
-// so each mesh gets a bounding-volume tree (built in the background after load) to make that near-instant.
+// BVH for picking, the motherboard alone is ~800k tris
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -118,7 +116,7 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-// Part buttons appear right away, before the models finish loading.
+// buttons show before the models load
 partList.innerHTML = PART_ORDER.map((id) => `<button data-id="${id}">${partInfo[id].name}</button>`).join("");
 
 // ---------- Load the PC: real models, or the built-in model as a fallback ----------
@@ -139,11 +137,10 @@ if (params.has("builtin")) {
 if (lite) pc.root.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = false));
 scene.add(pc.root);
 const view = pc.view;
-// Handy for debugging in the browser console.
+// for debugging
 window.pcExplorer = { pc, scene, camera, controls, renderer, THREE };
 
-// Build the picking trees a few meshes at a time between frames (about a second of work in all),
-// so loading isn't held up. Until a mesh has its tree, picking still works the slow way.
+// build the BVHs a few at a time so loading isn't blocked
 {
   const queue = [];
   pc.root.traverse((o) => o.isMesh && !o.geometry.boundsTree && queue.push(o.geometry));
@@ -151,7 +148,7 @@ window.pcExplorer = { pc, scene, camera, controls, renderer, THREE };
     ? (f) => requestIdleCallback(f, { timeout: 250 })
     : (f) => setTimeout(() => f({ timeRemaining: () => 8 }), 50);
   const step = (deadline) => {
-    // Use the idle time offered, or ~6 ms if the page never goes idle (then this still finishes in seconds).
+    // idle time, or ~6ms if the page is never idle
     const until = performance.now() + Math.max(6, deadline.timeRemaining() - 2);
     do {
       const g = queue.pop();
@@ -180,7 +177,7 @@ const rgbPresets = [
   ["#ff9f1a", "Orange"], ["#22e36b", "Green"], ["#ffffff", "White"],
 ];
 const rgbColor = new THREE.Color();
-// Starts white (the parts' stock look); a picked colour is remembered. Mode: a hex colour, "rainbow" or "off".
+// white by default, choice saved. mode = hex colour, "rainbow" or "off"
 let rgbMode = localStorage.getItem("pc-led") || "#ffffff";
 
 function applyRGB(color) {
@@ -190,7 +187,7 @@ function applyRGB(color) {
     m.emissiveIntensity = on ? m.userData.rgbStrength : 0;
   }
   if (on) rgbLight.color.copy(color);
-  rgbLight.userData.full = on ? 3 : 0; // the render loop eases toward this (and to 0 when a part is shown on its own)
+  rgbLight.userData.full = on ? 3 : 0; // render loop eases to this
 }
 function setRGBMode(mode, save = true) {
   rgbMode = mode;
@@ -227,17 +224,17 @@ for (const id of PART_ORDER) {
     target: group.position.clone(),
     center: box.getCenter(new THREE.Vector3()),
     size: box.getSize(new THREE.Vector3()).length(),
-    base: group.position.clone(), // where the part would sit if it weren't spun
-    spin: new THREE.Quaternion(), // the rotation the user has dragged it to
+    base: group.position.clone(), // position without the spin
+    spin: new THREE.Quaternion(), // rotation from dragging
   };
-  // The part's centre relative to its own origin: spinning happens around this point.
+  // spin around the part's centre
   state[id].pivot = state[id].center.clone().sub(state[id].home);
 }
 const isSpun = (group) => Math.abs(group.quaternion.w) < 0.9995;
 
 // ---------- State: selection, explode, camera focus ----------
 let selected = null;
-let solo = false; // second click on the selected part: show it on its own
+let solo = false; // 2nd click = view on its own
 let hovered = null;
 const soloBtn = panel.querySelector(".solo-btn");
 let exploded = false;
@@ -247,7 +244,7 @@ const offsetOf = (pose, id) => new THREE.Vector3(...(pose[id] || [0, 0, 0]));
 const currentPose = () => (exploded ? view.explode : selected ? view.select[selected] || {} : {});
 
 function updateOutline() {
-  // On its own, the part needs no outline.
+  // no outline when solo
   outline.selectedObjects = solo ? [] : [selected && state[selected].group, hovered && hovered !== selected && state[hovered].group].filter(Boolean);
 }
 
@@ -257,7 +254,7 @@ function applyState() {
 
   if (selected && selected !== "case") {
     const s = state[selected];
-    // On its own the part fills more of the view.
+    // closer when solo
     const dist = solo ? Math.max(1.6, Math.min(s.size * 1.7, 10)) : Math.max(3.2, Math.min(s.size * 2.4, 12));
     focus(s.center.clone().add(offsetOf(pose, selected)), dist);
   } else if (exploded) {
@@ -280,7 +277,7 @@ function focus(target, dist) {
 controls.addEventListener("start", () => (camAnim = null));
 
 function select(id) {
-  if (selected && selected !== id) state[selected].spin.identity(); // let the last part ease back
+  if (selected && selected !== id) state[selected].spin.identity(); // reset the old part's spin
   if (selected !== id) solo = false;
   selected = id;
   if (id) openPanel(id);
@@ -294,10 +291,10 @@ function openPanel(id) {
   panel.querySelector(".era").textContent = `${Math.min(...years)} – 2026`;
   panel.querySelector("h2").textContent = p.name;
   panel.querySelector(".summary").textContent = p.summary;
-  // "PLACEHOLDER:" text gets the Draft badge; each entry links its source or flags that one is needed.
+  // PLACEHOLDER = draft badge, missing source = "Source needed"
   const tk = (s) => (s.startsWith("PLACEHOLDER:") ? `<span class="placeholder">${s.slice(12).trim()}</span>` : s);
   panel.querySelector(".history").innerHTML = p.history
-    // Quoted entries ("by" set) show the text in quotation marks, credited to who said it.
+    // quotes (`by` set) get quote marks + credit
     .map((h) => `<li><span class="year">${h.year}</span><h3>${h.title}</h3>${
       h.by ? `<blockquote>&ldquo;${h.text}&rdquo;</blockquote>` : `<p>${tk(h.text)}</p>`
     }${
@@ -326,12 +323,12 @@ resetBtn.addEventListener("click", () => {
 });
 function setSolo(on) {
   solo = on && !!selected && selected !== "case";
-  if (!solo && selected) state[selected].spin.identity(); // back in the case, it eases back into place
+  if (!solo && selected) state[selected].spin.identity(); // eases back into place
   applyState();
 }
 soloBtn.addEventListener("click", () => setSolo(!solo));
 panel.querySelector(".close").addEventListener("click", () => select(null));
-// Esc steps back: first out of "on its own", then out of the selection.
+// Esc: leave solo first, then deselect
 window.addEventListener("keydown", (e) => e.key === "Escape" && (solo ? setSolo(false) : select(null)));
 
 // ---------- Picking ----------
@@ -351,8 +348,7 @@ function partAt(e) {
     if (o && o.visible) hits.push({ id: o.userData.partId, distance: hit.distance });
   }
   if (!hits.length) return null;
-  // Parts mounted flat on the board (like the SSD under its M.2 cover) sit just behind a motherboard
-  // surface: if the click lands on the board with another part within ~1 cm behind it, pick that part.
+  // SSD sits just under the board surface: if it's within ~1cm behind, pick it
   if (hits[0].id === "motherboard") {
     const under = hits.find((h) => h.id !== "motherboard" && h.distance - hits[0].distance < 0.1);
     if (under) return under.id;
@@ -361,8 +357,8 @@ function partAt(e) {
 }
 
 // ---------- Spin the selected part ----------
-// Dragging on the selected part turns the part itself; dragging anywhere else still orbits the camera.
-// Listens in the capture phase on the canvas's parent so it can switch OrbitControls off before they react.
+// drag the selected part to spin it, drag anywhere else to orbit
+// capture phase so OrbitControls can be turned off first
 let spinDrag = null;
 const camRight = new THREE.Vector3();
 const camUp = new THREE.Vector3();
@@ -381,7 +377,7 @@ canvas.addEventListener("pointermove", (e) => {
   const dy = e.clientY - spinDrag.y;
   spinDrag.x = e.clientX;
   spinDrag.y = e.clientY;
-  // Turn around the camera's own axes so the part follows the pointer from any angle.
+  // rotate around the camera's axes
   camRight.setFromMatrixColumn(camera.matrixWorld, 0);
   camUp.setFromMatrixColumn(camera.matrixWorld, 1);
   const s = state[selected].spin;
@@ -404,9 +400,9 @@ canvas.addEventListener("pointerup", (e) => {
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
   const id = partAt(e);
   if (solo) {
-    if (id !== selected) setSolo(false); // clicking empty space brings the rest of the computer back
+    if (id !== selected) setSolo(false); // click empty space = whole pc back
   } else if (id && id === selected && id !== "case") {
-    setSolo(true); // second click: view it on its own
+    setSolo(true); // 2nd click = solo
   } else {
     select(id);
   }
@@ -414,7 +410,7 @@ canvas.addEventListener("pointerup", (e) => {
 let hoverQueued = false;
 canvas.addEventListener("pointermove", (e) => {
   if (e.pointerType !== "mouse" || e.buttons || hoverQueued) return;
-  // Raycasting against detailed models is costly: at most once per frame.
+  // raycasting is slow on big models, max once per frame
   hoverQueued = true;
   requestAnimationFrame(() => {
     hoverQueued = false;
@@ -427,7 +423,7 @@ canvas.addEventListener("pointermove", (e) => {
   });
 });
 
-// Deep links: /explore?part=gpu opens that part, ?explode=1 starts exploded.
+// deep links: ?part=gpu, ?explode=1
 exploded = params.has("explode");
 if (Object.hasOwn(state, params.get("part") ?? "")) select(params.get("part"));
 else applyState();
@@ -435,7 +431,7 @@ else applyState();
 // ---------- Render loop ----------
 const clock = new THREE.Clock();
 const tmp = new THREE.Vector3();
-// Shift the 3D view so the selected part isn't hidden behind the history panel.
+// shift the view so the panel doesn't cover the part
 const viewOffset = { x: 0, y: 0 };
 function updateViewOffset(dt) {
   const w = canvas.clientWidth;
@@ -451,8 +447,7 @@ function updateViewOffset(dt) {
   else camera.setViewOffset(w, h, viewOffset.x, viewOffset.y, w, h);
 }
 
-// Shadows: redraw the shadow map when a part moves, turns or hides; otherwise every third frame,
-// so the spinning fans' shadows still turn.
+// shadows: redraw when parts move, otherwise every 3rd frame for the fans
 const lastPose = new Map();
 let shadowTick = 0;
 function sceneMoved() {
@@ -471,17 +466,16 @@ function sceneMoved() {
   return moved;
 }
 
-// Adaptive resolution: if the GPU stays under ~40 fps, step the render resolution down a little,
-// never below the screen's own 1x. It only ever steps down, so it can't flicker back and forth.
+// drop resolution a bit if under ~40fps (never below 1x, never goes back up)
 const perf = { frames: 0, time: 0, slow: 0, warmup: 3 };
 function adaptResolution(rawDt) {
-  if (document.hidden || rawDt > 0.25) return; // tab switches and one-off stalls aren't the GPU's speed
+  if (document.hidden || rawDt > 0.25) return; // ignore tab switches and stalls
   perf.frames++;
   perf.time += rawDt;
   if (perf.time < 1) return;
   const avg = perf.time / perf.frames;
   perf.frames = perf.time = 0;
-  if (perf.warmup > 0) return void perf.warmup--; // shaders compile and models upload in the first seconds
+  if (perf.warmup > 0) return void perf.warmup--; // skip the first few seconds (shaders compiling)
   perf.slow = avg > 1 / 40 ? perf.slow + 1 : 0;
   const floor = Math.min(1, maxPixelRatio);
   if (perf.slow >= 2 && pixelRatio > floor) {
@@ -497,28 +491,27 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(rawDt, 0.05);
   adaptResolution(rawDt);
 
-  // Parts glide toward their targets
+  // ease parts to their targets
   let displaced = false;
   for (const id of PART_ORDER) {
     const s = state[id];
     s.base.lerp(s.target, 1 - Math.pow(0.0015, dt));
     s.group.quaternion.slerp(s.spin, 1 - Math.pow(0.00002, dt));
-    // Keep the centre fixed while spinning: position = base + pivot - rotation * pivot
+    // keep the centre fixed while spinning: pos = base + pivot - rot * pivot
     s.group.position.copy(s.pivot).applyQuaternion(s.group.quaternion).negate().add(s.pivot).add(s.base);
     if (s.base.distanceToSquared(s.home) > 0.0004 || isSpun(s.group)) displaced = true;
-    s.group.visible = !solo || id === selected || id === "case"; // on its own: the case stays, other parts hide
+    s.group.visible = !solo || id === selected || id === "case"; // solo: only the case + the part
   }
   for (const c of pc.cables) {
     const s = state[c.attachedTo];
     c.group.visible = !solo && s.base.distanceToSquared(s.home) < 0.0004 && !isSpun(s.group);
   }
-  // Fade the glass out while anything is pulled out
+  // fade the glass when parts are out
   const gm = pc.glass.material;
   gm.opacity = THREE.MathUtils.lerp(gm.opacity, displaced ? 0 : 0.22, 1 - Math.pow(0.002, dt));
   for (const m of pc.glass.meshes) m.visible = gm.opacity > 0.005;
 
-  // Dim the case lights while a part is shown on its own: the part is pulled out near them and
-  // spinning it into their glare blows it out, but the empty case still needs some light.
+  // dim the case lights in solo so the part doesn't blow out
   const lk = 1 - Math.pow(0.01, dt);
   const dim = solo ? 0.3 : 1;
   interior.userData.full ??= interior.intensity;
@@ -528,7 +521,7 @@ renderer.setAnimationLoop(() => {
   for (const s of pc.spinners) s.obj.rotateOnAxis(s.axis, dt * 6);
   if (rgbMode === "rainbow") applyRGB(rgbColor.setHSL((clock.elapsedTime * 0.08) % 1, 1, 0.55));
 
-  // Smooth camera focus
+  // camera focus
   if (camAnim) {
     const k = 1 - Math.pow(0.02, dt);
     controls.target.lerp(camAnim.target, k);

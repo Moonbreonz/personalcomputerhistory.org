@@ -1,6 +1,4 @@
-// The 10 biggest moments in personal computer history from 1980 to 2026, shown on /timeline.
-// Anything before 1980 belongs in the historical context on /why-it-matters, not here.
-// `link` points to the source for each event (shown as "Read more"). Keep it to 10 entries max.
+// timeline events, 1980-2026, max 10. link = source ("Read more")
 export const milestones = [
   {
     year: 1981, date: "August 12, 1981", tag: "Computer",

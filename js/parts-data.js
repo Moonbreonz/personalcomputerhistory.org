@@ -1,17 +1,11 @@
-// Part history shown in the 3D explorer's side panel when you click a part.
-// Scope: 1980 to 2026. Anything earlier belongs in the historical context on /why-it-matters.
-//
-// Each entry:
-//   text   - your own writing, or (when "by" is set) an exact quote from the source.
-//            Starts with "PLACEHOLDER:" while it is still in Claude's wording (shows a Draft badge).
-//   by     - only for quotes: who said it. The panel shows the text in quotation marks with "— by".
-//            Quotes must be copied word for word from the source page; use "…" for cut words.
-//   source - link to the source for this entry. Leave "" until you have one (shows "Source needed").
-//            Add the full citation to /sources too.
+// part histories for the explorer panel (1980-2026)
+// text: the entry, or an exact quote if `by` is set (PLACEHOLDER: prefix = draft)
+// by: who said it, shows as a quote. copy quotes word for word
+// source: link ("" = Source needed). add it to /sources too
 const EBSCO_IBM = "https://www.ebsco.com/research-starters/computer-science/ibm-introduces-its-personal-computer/";
 const TOMS_1080TI = "https://www.tomshardware.com/reviews/nvidia-geforce-gtx-1080-ti,4972.html";
 const TOMS_RAM = "https://www.tomshardware.com/pc-components/ram/memory-prices-climb-500-percent-in-12-months-up-to-10x-the-lowest-ever-tracked-prices-128gb-of-ddr5-now-usd3-399";
-// Quoted sources
+// quoted sources
 const IBM_TECHREF = "https://bitsavers.org/pdf/ibm/pc/pc/6025008_PC_Technical_Reference_Aug81.pdf";
 const IBM_HISTORY = "https://www.ibm.com/history/personal-computer";
 const INTEL_ATX = "https://www.bitsavers.org/pdf/intel/ATX/ATX_Specification_1.1_199602.pdf";
@@ -117,7 +111,7 @@ export const parts = {
   },
 };
 
-// Flattened, year-sorted list of every part event.
+// every event sorted by year
 export const allEvents = Object.entries(parts)
   .flatMap(([id, p]) => p.history.map((h) => ({ ...h, partId: id, partName: p.name })))
   .sort((a, b) => a.year - b.year);

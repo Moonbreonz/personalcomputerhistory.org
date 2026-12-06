@@ -1,6 +1,6 @@
 import { milestones } from "./timeline-data.js";
 
-// Text still starting with "PLACEHOLDER:" gets the editor's TK mark.
+// PLACEHOLDER text gets the TK mark
 const tk = (s) => (s.startsWith("PLACEHOLDER:") ? `<span class="placeholder">${s.slice(12).trim()}</span>` : s);
 
 const track = document.getElementById("timeline-track");
@@ -21,7 +21,7 @@ track.innerHTML = milestones
   )
   .join("");
 
-// Progress bar follows the scroll position.
+// progress bar
 const updateBar = () => {
   const max = viewport.scrollWidth - viewport.clientWidth;
   bar.style.width = `${max > 0 ? (viewport.scrollLeft / max) * 100 : 100}%`;
@@ -30,7 +30,7 @@ viewport.addEventListener("scroll", updateBar, { passive: true });
 window.addEventListener("resize", updateBar);
 updateBar();
 
-// Arrow buttons and keyboard step one card at a time.
+// arrows + keys step one card
 const step = (dir) => {
   const card = track.querySelector(".event");
   const w = card ? card.offsetWidth + 24 : 320;
@@ -43,7 +43,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft") step(-1);
 });
 
-// Drag to scroll with a mouse (touch devices already scroll natively).
+// drag to scroll with a mouse
 let drag = null;
 viewport.addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "mouse" || e.target.closest("a")) return;
@@ -57,7 +57,7 @@ window.addEventListener("pointerup", () => {
   drag = null;
   viewport.classList.remove("dragging");
 });
-// Mouse wheel scrolls horizontally.
+// wheel scrolls sideways
 viewport.addEventListener("wheel", (e) => {
   if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
     viewport.scrollLeft += e.deltaY;

@@ -1,7 +1,6 @@
-// Builds the PC from real 3D models (models/desktop or models/mobile).
-// World frame: x points out of the glass side (glass at -x), y up, z toward the case front.
-// Each model is rotated into that frame, scaled to real-world size (1 unit = 10 cm),
-// then lined up with features on the motherboard model (socket, slots, M.2).
+// builds the pc from the real models (models/desktop or models/mobile)
+// x = out of the glass side (glass at -x), y = up, z = toward the front. 1 unit = 10 cm
+// parts get lined up to the motherboard (socket, slots, M.2)
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -26,10 +25,9 @@ function find(root, rawName) {
   return node;
 }
 
-/**
- * Rotate, scale and move a model.
- * fit:   { ref, axis, size } scales so that ref's extent along a world axis equals size.
- * align: { x: ["min" | "max" | "center", value], ... } moves ref's box to those values.
+/** rotate, scale and move a model
+  * fit: scale so ref's size along an axis = size
+  * align: move ref's box to min/max/center values
  */
 function place(model, { quat = new THREE.Quaternion(), scale = 1, fit = null, ref = model, align = {} }) {
   model.quaternion.copy(quat);
@@ -51,7 +49,7 @@ function place(model, { quat = new THREE.Quaternion(), scale = 1, fit = null, re
   return model;
 }
 
-/** Group objects under a pivot at their centre so they can spin around their thinnest axis. */
+/** pivot at the centre so it spins on its thinnest axis */
 function makeSpinner(objects, parent) {
   const box = new THREE.Box3();
   objects.forEach((o) => box.expandByObject(o));
@@ -68,7 +66,7 @@ function makeSpinner(objects, parent) {
   return { obj: pivot, axis: axisW.applyQuaternion(q).normalize() };
 }
 
-/** Split meshes into one piece per centre (e.g. a single mesh holding two fan rotors). */
+/** split a mesh into one piece per centre (e.g. 2 fan rotors in one mesh) */
 function splitByNearest(node, centers) {
   const pieces = centers.map(() => []);
   const meshes = [];
@@ -98,7 +96,7 @@ function splitByNearest(node, centers) {
       const g = new THREE.BufferGeometry();
       for (const [name, attr] of Object.entries(geo.attributes)) g.setAttribute(name, attr);
       g.setIndex(ids);
-      // Bounds must cover only this piece's triangles (the attributes are shared with the other pieces).
+      // bounds for this piece only
       const bb = new THREE.Box3();
       for (const id of ids) bb.expandByPoint(v.fromBufferAttribute(pos, id));
       g.boundingBox = bb;
@@ -117,7 +115,7 @@ function splitByNearest(node, centers) {
 
 const center = (b) => b.getCenter(new THREE.Vector3());
 
-/** Split a mesh so only triangles facing dir (world) keep its material; the rest get darkMat. */
+/** only tris facing dir keep the material, the rest get darkMat */
 function litTopOnly(mesh, dir, darkMat) {
   const geo = mesh.geometry;
   if (!geo.userData.topSplit) {
@@ -143,7 +141,7 @@ function litTopOnly(mesh, dir, darkMat) {
   mesh.material = [mesh.material, darkMat];
 }
 
-/** Copy a texture with its colours replaced by brightness. */
+/** texture to greyscale */
 function greyscale(tex) {
   const img = tex.image;
   const c = document.createElement("canvas");
@@ -223,7 +221,7 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
   for (const n of ["spin", "spin.001", "spin.002", "spin.003"]) spinners.push(makeSpinner([find(pcCase, n)], parts.case));
 
   // ---------- Motherboard: ASUS ROG Strix B550-F, ATX 30.5 cm ----------
-  // Model: board lies flat, components face +y, top edge toward -z, I/O toward -x.
+  // model: flat, parts face +y, top edge -z, I/O -x
   const qBoard = basis(V(0, 0, 1), V(-1, 0, 0), V(0, -1, 0));
   const mb = scenes.motherboard;
   parts.motherboard.add(mb);
@@ -233,7 +231,7 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     quat: qBoard, fit: { ref: pcb, axis: "y", size: 3.05 }, ref: pcb,
     align: { x: ["max", trayX], y: ["max", inside.max.y - 0.22], z: ["min", inside.min.z + 0.12] },
   });
-  // Uncover the M.2 slot so the SSD is visible
+  // take off the M.2 cover so the SSD shows
   for (const n of ["Plane.016_10", "Plane.013_87", "Plane.015_9"]) find(mb, n).visible = false;
 
   const boardFace = boxOf(pcb).min.x; // component side of the PCB
@@ -241,7 +239,7 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
   const ramSlots = boxOf(find(mb, "Cube.021_25"));
   const pcieSlot = boxOf(find(mb, "Cube.028_30"));
   const m2Area = boxOf(find(mb, "Plane.016_10"));
-  const atx24 = boxOf(find(mb, "Cube.014_22")); // 24-pin, beside the RAM slots
+  const atx24 = boxOf(find(mb, "Cube.014_22")); // 24-pin
   const eps = boxOf(find(mb, "Cube.081_89"));
   const socketC = center(socket);
 
@@ -249,7 +247,7 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
   const cpu = scenes.cpu;
   parts.cpu.add(cpu);
   place(cpu, {
-    // Lid faces away from the board; the extra half-turn keeps the printing the right way up.
+    // lid away from the board, extra flip so the text is the right way up
     quat: new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2)),
     fit: { axis: "y", size: 0.4 },
     align: { x: ["max", boardFace - 0.06], y: ["center", socketC.y], z: ["center", socketC.z] },
@@ -276,7 +274,7 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     quat: new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI), scale: S, ref: find(parts.cooler, "Cube.011_35"),
     align: { x: ["max", cpuTop], y: ["center", socketC.y], z: ["center", socketC.z] },
   });
-  // Radiator on the top panel, fans underneath blowing up, tube inlets toward the front.
+  // rad on the top, fans blowing up, inlets toward the front
   place(radiator, {
     quat: basis(V(0, -1, 0), V(-1, 0, 0), V(0, 0, -1)), scale: S, ref: find(parts.cooler, "Cube_20"),
     align: { x: ["max", boardFace - 0.52], y: ["max", inside.max.y - 0.03], z: ["center", (inside.min.z + inside.max.z) / 2 - 0.04] },
@@ -286,15 +284,14 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     const kids = f.children;
     spinners.push(makeSpinner([kids[0], kids[2], kids[3]].filter(Boolean), parts.cooler));
   }
-  // Black fan blades (the model ships with white ones).
+  // black blades (model has white)
   const blackBlades = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.75, metalness: 0 });
   for (const n of ["Object_4", "Object_33", "Object_38"]) find(parts.cooler, n).material = blackBlades;
-  // Matte fan frames (the model has them half-metallic, which reads as shiny).
+  // matte fan frames
   const fanFrame = new THREE.MeshStandardMaterial({ color: 0x0d0d0f, roughness: 0.8, metalness: 0 });
   for (const n of ["Object_5", "Object_34", "Object_39"]) find(parts.cooler, n).material = fanFrame;
   // ---------- RAM: TeamGroup T-Force DDR5, two sticks in slots A2 and B2 ----------
-  // The slot block isn't four evenly filled slots: each slot body is ~5.5 mm wide with gaps between.
-  // These are the measured slot centres as fractions across the block.
+  // measured slot centres (the slots aren't evenly spaced)
   const slotZ = [0.083, 0.352, 0.618, 0.9]
     .map((f) => ramSlots.min.z + f * (ramSlots.max.z - ramSlots.min.z))
     .sort((p, q) => Math.abs(p - socketC.z) - Math.abs(q - socketC.z));
@@ -303,15 +300,15 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     const stick = scenes.ram.clone();
     parts.ram.add(stick);
     place(stick, {
-      // Model: stick stands along +y with the gold contacts at the bottom (-y), so -y points into the slot.
+      // contacts at -y = into the slot
       quat: basis(V(0, 0, 1), V(-1, 0, 0), V(0, -1, 0)), fit: { axis: "y", size: 1.33 },
-      // Pushed all the way down: the contacts reach the board, the heat spreader sits in the slot.
+      // fully seated
       align: { x: ["max", boardFace - 0.002], y: ["center", ramSlotC.y], z: ["center", z] },
     });
   }
 
   // ---------- AIO tubes: pump fittings to radiator inlets, routed around the RAM ----------
-  // Each tube first steps out past the top of the RAM and pump, then runs forward and up to the radiator.
+  // tubes go up past the RAM/pump then forward to the rad
   const ramBox = boxOf(parts.ram);
   const clearX = Math.min(ramBox.min.x, boxOf(pump).min.x) - 0.12;
   const tubeOpts = { radius: 0.05, strands: 1 };
@@ -337,14 +334,13 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     quat: qBoard, fit: { ref: gpu, axis: "z", size: 3.04 }, ref: fingers,
     align: { x: ["max", pcieSlot.min.x + 0.07], y: ["center", pcieC.y], z: ["center", pcieC.z] },
   });
-  // The model's metal is near-mirror (roughness 0.25), so the case's point lights showed up as
-  // blown-out hotspots when the card was spun. A satin finish matches the real brushed aluminium.
+  // model metal was basically a mirror and blew out in the lights, satin looks right
   const satin = { cover: 0.55, frame: 0.5, fins: 0.6 };
   gpu.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) if (m.name in satin) m.roughness = satin[m.name];
   });
-  // Both fan rotors are one mesh in the model: split them so each spins on its own hub.
+  // both rotors are one mesh, split so they spin separately
   const hubs = [find(gpu, "fan hub"), find(gpu, "fan hub.001")];
   const hubCenters = hubs.map((h) => center(boxOf(h)));
   const blades = splitByNearest(find(gpu, "Blade"), hubCenters);
@@ -360,9 +356,8 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     align: { x: ["max", boardFace - 0.02], y: ["center", m2C.y], z: ["center", m2C.z] },
   });
 
-  // ---------- PSU: built-in model under the shroud at the rear ----------
-  // Its back sits against the case's PSU opening (about 14 x 7 cm, centred 75 mm up),
-  // so the switch and power socket show through the rear panel. Label faces the glass (-x).
+  // ---------- PSU: built-in model under the shroud ----------
+  // back lines up with the case's PSU cutout so the switch + socket show. label faces the glass
   const psu = makePSU({ labelSide: -1 });
   const backInner = boxOf(find(pcCase, "back")).max.z;
   psu.position.set(0.03, 0.754, backInner + psu.userData.size.d / 2);
@@ -373,17 +368,16 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     if (o.isMesh) {
       o.castShadow = true;
       o.receiveShadow = true;
-      // Some downloaded models carry out-of-range values (the GPU's PCIe fingers had metalness 7.5),
-      // which reflect several times more light than possible and bloom into a white blob.
+      // some models have bad values (gpu fingers had metalness 7.5), clamp them
       for (const m of [].concat(o.material)) {
         if (m.metalness > 1) m.metalness = 1;
         if (m.roughness > 1) m.roughness = 1;
-        // The motherboard's rear I/O shield is near-white bare metal and glows when spun to face the light.
+        // I/O shield is too bright, tone it down
         if (m.name === "IO_Metal.001") { m.color.setHex(0x9a9ea4); m.envMapIntensity = 0.5; }
       }
     }
   });
-  // The case is lit by the environment; its panels don't cast shadows into it.
+  // case doesn't cast shadows
   parts.case.traverse((o) => o.isMesh && (o.castShadow = false));
 
   // ---------- Cables (hide when the part they plug into moves) ----------
@@ -393,7 +387,7 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     root.add(c);
     cables.push({ group: c, attachedTo });
   };
-  // 24-pin: two rows of 12 wires out of the connector, curving forward into the grommet beside the board.
+  // 24-pin: 2 rows of 12 wires into the grommet
   const a24 = center(atx24);
   const rowGap = (atx24.max.z - atx24.min.z) / 4;
   for (const dz of [-rowGap, rowGap]) {
@@ -407,23 +401,20 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
   addCable("motherboard", [V(eps.min.x, e8.y, e8.z), V(eps.min.x - 0.08, eps.max.y + 0.08, e8.z), V(trayX - 0.1, inside.max.y - 0.25, e8.z), V(trayX + 0.12, inside.max.y - 0.25, e8.z)], {
     strands: 4, spread: V(0, 0, (eps.max.z - eps.min.z) / 5),
   });
-  // GPU 12V-2x6: the socket sits in a pocket on the card's top edge with its 2 x 6 pins facing the glass.
-  // The pocket opens toward the front of the case with a ramp, so it takes a sideways (90°) plug:
-  // the plug sits flat on the pins and the wires leave toward the front, along the card edge,
-  // then bend down into a cutout in the PSU shroud.
-  // The port mesh runs on under the card's cover; the visible pin field (measured) is its front part.
+  // gpu 12V-2x6: 90° plug, wires go forward along the card then down into the shroud
+  // visible pin field (measured) is the front of the port mesh
   const portBox = boxOf(find(gpu, "power port"));
   const pins = new THREE.Box3(
     V(portBox.min.x + 0.06, portBox.min.y + 0.005, portBox.min.z + 0.058),
     V(portBox.min.x + 0.13, portBox.max.y - 0.005, portBox.max.z - 0.005)
   );
   const pinC = center(pins);
-  const cardX = boxOf(gpu).min.x; // glass-side edge of the card
+  const cardX = boxOf(gpu).min.x; // card edge (glass side)
   const rowPitch = (pins.max.y - pins.min.y) / 6;
   const colPitch = 0.04;
-  const wireX = cardX - 0.05; // the two wire columns sit just outside the card edge
+  const wireX = cardX - 0.05; // wires just outside the card edge
   const plugX0 = wireX - colPitch / 2 - 0.03;
-  const plugZ1 = pins.max.z + 0.06; // plug body covers the pins and the ramp
+  const plugZ1 = pins.max.z + 0.06; // plug covers the pins + ramp
   const gpuPower = noPick(new THREE.Group());
   const plugMat = new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 0.6 });
   const plugH = pins.max.y - pins.min.y + 0.01;
@@ -433,7 +424,7 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
   latch.position.set(plugX0 + 0.04, pins.max.y + 0.012, pins.min.z + 0.07);
   gpuPower.add(plug, latch);
 
-  // Wire path along the bundle's centre line, with its heading: 0 = toward the front (+z), 90° = down.
+  // wire path + heading (0 = forward, 90° = down)
   const R = 0.2;
   const z0 = plugZ1 + 0.06;
   const dropZ = z0 + R;
@@ -451,8 +442,7 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     [dropZ, (pinC.y - R + shroudY) / 2, Math.PI / 2],
     [dropZ, shroudY - 0.15, Math.PI / 2],
   ];
-  // 6 rows stacked in y at the plug; bending from "forward" to "down" turns that stack toward +z,
-  // so the bundle stays flat around the bend. The 2 columns sit side by side in x.
+  // keep the 6x2 bundle flat through the bend
   const wires = [];
   for (let r = 0; r < 6; r++) {
     for (let c = 0; c < 2; c++) {
@@ -463,7 +453,7 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     }
   }
   gpuPower.add(...wires);
-  // Shroud cutout the wires drop into
+  // shroud cutout
   const hole = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.006, rowPitch * 6 + 0.08), new THREE.MeshStandardMaterial({ color: 0x020203, roughness: 1 }));
   hole.position.set(wireX, shroudY + 0.002, dropZ);
   gpuPower.add(hole);
@@ -471,16 +461,16 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
   root.add(gpuPower);
   cables.push({ group: gpuPower, attachedTo: "gpu" });
 
-  // ---------- RGB: every light-up surface shares one colour the visitor can change ----------
+  // ---------- RGB: all the LEDs share one colour ----------
   const rgbMaterials = [];
   const litCopies = new Map();
   const light = (mesh, strength, base) => {
     let m = litCopies.get(mesh.material);
     if (!m) {
       m = mesh.material.clone();
-      if (base !== undefined) m.color.set(base); // darker base so the LED colour isn't washed out
+      if (base !== undefined) m.color.set(base); // darker base so the colour shows
       if (m.emissiveMap) {
-        // Coloured glow textures (e.g. the pink ROG logo) become greyscale so any colour can tint them.
+        // glow textures to grey so any colour can tint them
         m.emissiveMap = greyscale(m.emissiveMap);
         if (m.map === mesh.material.emissiveMap) m.map = m.emissiveMap;
       }
@@ -495,10 +485,10 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     part.traverse((o) => o.isMesh && names.includes(o.material.name) && light(o, strength ?? (o.material.emissiveIntensity || 2), base));
   lightByMaterial(parts.motherboard, ["ROG_GLow", "chipset_glow", "GLow"]);
   lightByMaterial(parts.case, ["Material.007"], 2); // power button LED
-  // RAM: black sticks, only the diffuser along the top edge lights up.
+  // RAM: only the top bar lights up
   const ramBlack = new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.5, metalness: 0.3 });
   parts.ram.traverse((o) => o.isMesh && o.material.name === "Material.002" && (o.material = ramBlack));
-  // The light bar mesh wraps over both faces of the stick: only its top-facing triangles glow.
+  // only the top-facing tris glow
   parts.ram.traverse((o) => {
     if (!o.isMesh || o.material.name !== "Material.005") return;
     light(o, 1.6, 0x1a1a1a);
@@ -506,12 +496,12 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
   });
   lightByMaterial(parts.gpu, ["GEFORCE LOGO"], 1.6);
   for (const n of ["Object_7", "Object_36", "Object_41"]) light(find(parts.cooler, n), 2.6, 0x202020); // fan hubs
-  // Pump cap: dark glass top with the LED layer showing through.
+  // pump cap
   const darkCap = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.55 });
   for (const n of ["Object_59", "Object_61"]) find(parts.cooler, n).material = darkCap;
   light(find(parts.cooler, "Object_60"), 1.6, 0x202020);
 
-  // Poses: same ideas as the built-in PC, but parts come out toward -x (the glass side).
+  // poses: parts come out toward -x (glass side)
   const withBoard = (o) => ({ motherboard: o, cpu: o, cooler: o, ram: o, gpu: o, storage: o });
   const select = {
     case: {},
@@ -534,8 +524,8 @@ export async function buildRealPC({ quality = "desktop", onProgress } = {}) {
     glass: { material: glassMat, meshes: glassMeshes },
     view: {
       cameraStart: V(-8.5, 5.2, 7.5), target: V(0, 2.4, 0), explodeTarget: V(-2.8, 2.4, 0),
-      select, explode, interiorLight: V(-0.45, 2.9, -0.3), // well below the radiator so the fans get no hot spot
-      // The black case needs more fill light than the built-in one.
+      select, explode, interiorLight: V(-0.45, 2.9, -0.3), // low so the fans don't get a hotspot
+      // black case needs more fill light
       envIntensity: 1.0, interiorIntensity: 10,
     },
   };

@@ -1,4 +1,4 @@
-// Shared header and footer, injected on every page so links live in one place.
+// header + footer for every page
 const links = [
   { href: "/", label: "Home" },
   { href: "/explore", label: "3D Explorer" },
@@ -6,10 +6,10 @@ const links = [
   { href: "/why-it-matters", label: "Historical Importance" },
   { href: "/sources", label: "Sources" },
 ];
-// Pages are served without ".html" (e.g. /timeline); local servers may still show it.
+// clean urls (no .html)
 const current = "/" + location.pathname.split("/").pop().replace(/\.html$/, "").replace(/^index$/, "");
 
-// Web fonts (falls back to system fonts if offline).
+// fonts
 for (const [rel, href, cross] of [
   ["preconnect", "https://fonts.googleapis.com"],
   ["preconnect", "https://fonts.gstatic.com", true],
@@ -39,7 +39,7 @@ toggle.addEventListener("click", () => {
   toggle.textContent = open ? "Close" : "Menu";
 });
 
-// Footer on every page except the full-screen 3D explorer.
+// footer (not on the explorer)
 if (current !== "/explore") {
   const footer = document.createElement("footer");
   footer.className = "site-footer";

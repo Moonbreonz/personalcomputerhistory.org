@@ -1,7 +1,7 @@
-/* PersonalComputerHistory.org: dark bento. Graphite tiles, real renders, thin borders, one accent. Type: Geist + Geist Mono. */
+/* PersonalComputerHistory.org */
 :root {
   --bg: #0c0d10;
-  --tile: #171b22;      /* matches the render backgrounds in assets/parts */
+  --tile: #171b22;      /* matches the part renders */
   --tile-2: #1c2129;
   --line: #262c35;
   --line-2: #363d48;
@@ -34,7 +34,7 @@ p a:hover, .link:hover { text-decoration-color: var(--text); }
 .accent { color: var(--accent); }
 ::selection { background: var(--accent); color: #000; }
 
-/* Placeholder text, waiting to be written */
+/* placeholder text */
 .placeholder { color: var(--muted); }
 .placeholder::before {
   content: "Draft"; font-family: var(--mono); font-size: .65rem; text-transform: uppercase; letter-spacing: .05em;
@@ -54,14 +54,14 @@ p a:hover, .link:hover { text-decoration-color: var(--text); }
 
 /* ---------- Nav ---------- */
 .site-nav {
-  /* flex-shrink: 0 keeps the bar full height: body is a flex column, and long pages squashed it. */
+  /* don't let long pages squash the nav */
   height: var(--nav-h); flex-shrink: 0; position: sticky; top: 0; z-index: 50;
   display: flex; align-items: center; gap: 2rem; padding: 0 1.5rem;
   background: rgba(12, 13, 16, .85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line);
 }
 .site-nav .brand { font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; gap: .55rem; white-space: nowrap; }
 .site-nav .brand .tld { color: var(--muted); font-weight: 500; margin-left: -.55rem; }
-/* Logo: a 1981-style personal computer (monitor on a system unit), drawn in js/nav.js. Same design as favicon.svg. */
+/* logo (svg in nav.js, same as favicon) */
 .site-nav .mark { width: 24px; height: 24px; flex-shrink: 0; fill: none; stroke: var(--text); stroke-width: 2.4; }
 .site-nav .mark .acc { fill: var(--accent); stroke: none; }
 .site-nav ul { display: flex; gap: .15rem; list-style: none; margin-left: auto; }
@@ -126,7 +126,7 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
 .b-gpu { grid-area: gpu; } .b-cpu { grid-area: cpu; } .b-mb { grid-area: mb; }
 .b-time { grid-area: time; } .b-why { grid-area: why; }
 .b-gpu > img { object-fit: cover; object-position: center 60%; }
-/* fade under captions so labels stay readable over renders */
+/* fade under captions */
 .tile:has(> img)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: linear-gradient(transparent, rgba(23, 27, 34, .92)); pointer-events: none; }
 .tile .cap, .tile .arrow { z-index: 1; }
 
@@ -310,7 +310,7 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
   .eras > :last-child { grid-column: auto; }
   .era-block { min-height: 0; gap: 1.2rem; }
   .step { grid-template-columns: 1fr; gap: .2rem; }
-  /* Explorer: part panel becomes a bottom sheet, tools become a strip */
+  /* explorer: panel becomes a bottom sheet */
   .part-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-width: none; height: 56%; transform: translateY(calc(100% + 16px)); }
   .part-panel.open { transform: translateY(0); }
   .part-panel h2 { font-size: 1.6rem; }
@@ -328,7 +328,7 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
   .event { width: 280px; min-height: 360px; }
 }
 
-/* Works cited: full citations with hanging indent, annotation below */
+/* works cited: hanging indent */
 .source-list.works .cite { padding-left: 1.6rem; text-indent: -1.6rem; }
 .source-list.works .cite a { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; color: var(--muted); }
 .source-list.works .cite a:hover { color: var(--text); }
@@ -353,7 +353,7 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
 .primary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .primary.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.6rem; align-items: start; }
 .primary h3 a:hover { color: var(--accent); }
-/* A card left alone on the last row spans the full width. */
+/* last odd card spans the full width */
 .primary-grid > .primary:not(.wide):nth-child(odd):last-child { grid-column: 1 / -1; }
 .decades { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .decade ul { list-style: none; display: grid; gap: .55rem; }
@@ -368,7 +368,7 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
   .qa-grid, .prehistory, .themes, .primary-grid, .decades, .primary.wide { grid-template-columns: 1fr; }
 }
 
-/* A whole tile still in Claude's wording: dashed edge + one Draft badge, waiting for the author's rewrite */
+/* draft tile */
 .draft { border-style: dashed !important; border-color: rgba(255, 106, 43, .35) !important; }
 .draft::before {
   content: "Draft"; display: inline-block; margin-bottom: .9rem;
@@ -376,20 +376,20 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
   color: var(--accent); border: 1px solid rgba(255, 106, 43, .4); border-radius: 4px; padding: 0 .3rem;
 }
 @media (max-width: 700px) {
-  /* narrow two-up tiles: let "since 19xx" drop under the name instead of being cut off */
+  /* let "since 19xx" wrap */
   .cap { flex-wrap: wrap; row-gap: .15rem; }
 }
 
-/* Explorer part history: source link under each entry */
+/* source link under history entries */
 .history .src { display: inline-block; margin-top: .4rem; font-family: var(--mono); font-size: .7rem; color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 .history a.src:hover { color: var(--text); }
 .history .src.missing { color: var(--accent); text-decoration: none; opacity: .8; }
-/* Full essay paragraphs: one card per row so long text stays readable */
+/* essay cards full width */
 .themes.stacked { grid-template-columns: 1fr; }
 .themes.stacked p { font-size: 1rem; line-height: 1.7; max-width: 860px; }
 .themes.stacked > article:last-child { grid-column: auto; }
 
-/* Home: "Why it matters" tile: headline stat + the three thesis points */
+/* home: historical importance tile */
 .why-stat { display: flex; align-items: flex-end; gap: 1rem; }
 .why-stat .big-num { color: var(--text); }
 .why-stat p { max-width: 280px; font-size: 1rem; line-height: 1.4; padding-bottom: .2rem; }
@@ -399,16 +399,16 @@ a.tile:hover .arrow { background: var(--text); color: var(--bg); border-color: v
   .why-points { grid-template-columns: 1fr; gap: 10px; }
 }
 
-/* Explorer: "View on its own" toggle in the part panel */
+/* "view on its own" button */
 .part-panel .solo-btn { margin: 0 0 1rem; padding: .5rem .9rem; border-radius: 999px; border: 1px solid var(--line-2); background: var(--tile-2); color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; }
 .part-panel .solo-btn:hover { border-color: var(--text); }
 .part-panel .solo-btn[hidden] { display: none; }
 
-/* Spacing helpers (used instead of inline style attributes, which the Content Security Policy blocks) */
+/* spacing helpers (CSP blocks inline styles) */
 .mt-sm { margin-top: .6rem; }
 .mt-lg { margin-top: 1.5rem; }
 
-/* Essay paragraphs on /why-it-matters with a photo beside them */
+/* essay + photo */
 .themes > article.with-photo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 2rem; align-items: center; }
 .themes > article.with-photo:nth-child(even) { grid-template-columns: 300px minmax(0, 1fr); }
 .themes > article.with-photo:nth-child(even) .theme-photo { order: -1; }

@@ -1,4 +1,4 @@
-// Mid-tower ATX case with tempered glass side panel, PSU shroud and RGB fans.
+// mid tower case (used if the real models fail)
 import * as THREE from "three";
 import { M, glow, decal } from "./materials.js";
 import * as T from "./textures.js";
@@ -95,7 +95,7 @@ export function makeCase() {
   for (const x of [-0.3, 0.0]) mesh(box(0.16, 0.012, 0.06), M.rubber, x, Y0 + H + 0.003, 1.95, g);
   mesh(cyl(0.03, 0.012, "y", 20), M.rubber, 0.25, Y0 + H + 0.003, 1.95, g);
 
-  // The case is lit by the environment; panels don't cast shadows into it.
+  // case doesn't cast shadows
   g.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = false;

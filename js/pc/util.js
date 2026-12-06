@@ -1,4 +1,4 @@
-// Small geometry helpers shared by the PC component builders.
+// geometry helpers
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -27,7 +27,7 @@ export function cyl(r, len, axis = "y", seg = 24) {
   return g;
 }
 
-// Planes facing a given direction. Width/height describe the plane before rotation.
+// planes facing a direction (size is before rotation)
 export const planeX = (wz, hy) => new THREE.PlaneGeometry(wz, hy).rotateY(Math.PI / 2); // faces +x, width runs along -z
 export const planeZ = (wx, hy) => new THREE.PlaneGeometry(wx, hy); // faces +z
 export const planeNegZ = (wx, hy) => new THREE.PlaneGeometry(wx, hy).rotateY(Math.PI); // faces -z
@@ -63,7 +63,7 @@ export function roundedRect(path, x, y, w, h, r) {
   return path;
 }
 
-/** Mark every mesh under obj as not clickable (glass, cables...). */
+/** make everything under obj unclickable (glass, cables) */
 export function noPick(obj) {
   obj.traverse((o) => (o.userData.noPick = true));
   return obj;

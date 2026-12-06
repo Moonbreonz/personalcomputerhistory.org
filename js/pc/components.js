@@ -1,5 +1,4 @@
-// Procedural, detailed PC components. Units: 1 = 10 cm.
-// Every builder returns a THREE.Group in its own local frame; build.js places them.
+// procedural pc parts (used if the real models fail). 1 unit = 10 cm
 import * as THREE from "three";
 import { M, glow, decal } from "./materials.js";
 import * as T from "./textures.js";
@@ -7,10 +6,7 @@ import { mesh, box, rbox, cyl, planeX, planeY, planeNegY, planeNegZ, planeZ, ins
 
 const RGB = 0x38bdf8;
 
-/* ------------------------------------------------------------------ */
-/* Fan: square 120 mm case fan or frameless ring fan (graphics card)   */
-/* Faces +z. The spinning part is in fan.userData.rotor.               */
-/* ------------------------------------------------------------------ */
+// ---------- Fan: 120mm or ring fan, faces +z, rotor in userData.rotor ----------
 export function makeFan({ size = 1.2, depth = 0.25, blades = 7, rgb = null, ring = false } = {}) {
   const fan = new THREE.Group();
   const r = size * 0.47;
@@ -90,10 +86,7 @@ export function makeFan({ size = 1.2, depth = 0.25, blades = 7, rgb = null, ring
   return fan;
 }
 
-/* ------------------------------------------------------------------ */
-/* Motherboard (ATX). Local frame: x = out of the board, y = up,       */
-/* z = toward the case front. Origin is the board centre.              */
-/* ------------------------------------------------------------------ */
+// ---------- Motherboard (ATX): x = out of the board, y = up, z = front ----------
 const MB_D = 2.44; // width along z
 const MB_H = 3.05; // height along y
 export const MB_SURFACE = 0.008;
@@ -257,7 +250,7 @@ export function makeMotherboard() {
   for (let i = 0; i < 6; i++) caps.push([S + 0.04, 0.2 + i * 0.09, 0.98, 0, 0, Math.PI / 2]);
   g.add(instanced(cyl(0.022, 0.08, "y", 16), M.darkMetal, caps));
 
-  // Hundreds of tiny surface-mount parts
+  // tiny smd parts
   const rand = T.rng(42);
   const smd = [];
   for (let i = 0; i < 520; i++) {
@@ -268,9 +261,7 @@ export function makeMotherboard() {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* CPU: substrate + nickel heat spreader. Origin on the socket, +x up. */
-/* ------------------------------------------------------------------ */
+// ---------- CPU: substrate + heat spreader, +x up ----------
 export function makeCPU() {
   const g = new THREE.Group();
   mesh(box(0.02, 0.375, 0.45), M.pcbGreen, 0.01, 0, 0, g);
@@ -291,9 +282,7 @@ export function makeCPU() {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* Tower air cooler. Origin on top of the CPU, tower extends along +x. */
-/* ------------------------------------------------------------------ */
+// ---------- Tower air cooler, tower along +x ----------
 export function makeCooler() {
   const g = new THREE.Group();
   mesh(box(0.06, 0.4, 0.4), M.nickel, 0.03, 0, 0, g);
@@ -332,9 +321,7 @@ export function makeCooler() {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* DDR5 RAM kit (two sticks). x = height off the board, y = length.    */
-/* ------------------------------------------------------------------ */
+// ---------- DDR5 RAM (2 sticks): x = height, y = length ----------
 function makeDimm(gradient) {
   const g = new THREE.Group();
   mesh(box(0.32, 1.33, 0.012), M.pcbGreen, 0.16, 0, 0, g);
@@ -372,10 +359,7 @@ export function makeRAM() {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* Graphics card. Origin: PCB edge at the slot, rear bracket end.      */
-/* x = toward the glass (card height), z = length, y = down is cooler. */
-/* ------------------------------------------------------------------ */
+// ---------- GPU: origin at the slot end, x = toward the glass, z = length ----------
 export function makeGPU() {
   const g = new THREE.Group();
   const L = 3.0;
@@ -451,9 +435,7 @@ export function makeGPU() {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* M.2 NVMe SSD. x = off the board, y = width, z = length.             */
-/* ------------------------------------------------------------------ */
+// ---------- M.2 SSD: x = off the board, y = width, z = length ----------
 export function makeSSD() {
   const g = new THREE.Group();
   mesh(box(0.008, 0.22, 0.8), M.pcb, 0.004, 0, 0, g);
@@ -469,10 +451,8 @@ export function makeSSD() {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* Power supply. Centred origin.                                       */
-/* ------------------------------------------------------------------ */
-// labelSide: +1 puts the side label on +x, -1 on -x (whichever side faces the glass).
+// ---------- PSU ----------
+// labelSide: 1 = label on +x, -1 = on -x
 export function makePSU({ labelSide = 1 } = {}) {
   const g = new THREE.Group();
   const [w, h, d] = [1.5, 0.86, 1.4]; // 150 x 86 x 140 mm compact ATX
@@ -501,17 +481,17 @@ export function makePSU({ labelSide = 1 } = {}) {
   const labelGeo = labelSide > 0 ? planeX(1.15, 0.6) : new THREE.PlaneGeometry(1.15, 0.6).rotateY(-Math.PI / 2);
   mesh(labelGeo, decal(label, { transparent: false }), labelSide * (w / 2 + 0.001), 0, 0, g);
 
-  // Rear panel (-z): exhaust grille, IEC C14 power inlet and a rocker switch
+  // rear: grille, power inlet, switch
   const rz = -d / 2;
   mesh(planeNegZ(0.78, 0.62), new THREE.MeshStandardMaterial({ map: T.honeycomb(8, 8), metalness: 0.5, roughness: 0.5 }), 0.3, 0, rz - 0.001, g);
 
-  /** A raised frame around a rectangular hole, sticking out of the rear panel. */
+  /** raised frame around a hole */
   const bezel = (outerW, outerH, holeW, holeH, depth, chamfer = 0) => {
     const s = new THREE.Shape();
     roundedRect(s, -outerW / 2, -outerH / 2, outerW, outerH, 0.015);
     const hole = new THREE.Path();
     const [hw, hh, c] = [holeW / 2, holeH / 2, chamfer];
-    // IEC inlets have their two top corners cut off
+    // IEC inlet has its top corners cut off
     [[-hw, -hh], [hw, -hh], [hw, hh - c], [hw - c, hh], [-hw + c, hh], [-hw, hh - c], [-hw, -hh]].forEach(([x, y], i) =>
       i ? hole.lineTo(x, y) : hole.moveTo(x, y)
     );
@@ -519,7 +499,7 @@ export function makePSU({ labelSide = 1 } = {}) {
     return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
   };
 
-  // Power inlet: the cable plugs in here
+  // power inlet
   const [ix, iy] = [-0.42, -0.1];
   mesh(bezel(0.3, 0.22, 0.2, 0.13, 0.035, 0.035), M.plastic, ix, iy, rz - 0.035, g);
   mesh(planeNegZ(0.2, 0.13), M.rubber, ix, iy, rz - 0.001, g);
@@ -527,7 +507,7 @@ export function makePSU({ labelSide = 1 } = {}) {
   const acTex = T.textTexture([{ text: "AC INPUT  100–240V~  16A", size: 30, weight: 600 }], { w: 512, h: 64, color: "#c9ced6" });
   mesh(planeNegZ(0.36, 0.045), decal(acTex), ix, iy - 0.16, rz - 0.002, g);
 
-  // Rocker switch, shown in the ON position
+  // switch (on)
   const [sx, sy] = [-0.42, 0.18];
   mesh(bezel(0.15, 0.18, 0.11, 0.14, 0.025), M.plastic, sx, sy, rz - 0.025, g);
   const rocker = mesh(box(0.105, 0.135, 0.03), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.25 }), sx, sy, rz - 0.018, g);
@@ -543,9 +523,7 @@ export function makePSU({ labelSide = 1 } = {}) {
   return g;
 }
 
-/* ------------------------------------------------------------------ */
-/* Sleeved cable bundle along a path of world points.                  */
-/* ------------------------------------------------------------------ */
+// ---------- Sleeved cable along a path ----------
 export function makeCable(points, { strands = 6, spread = new THREE.Vector3(0, 0.04, 0), radius = 0.018 } = {}) {
   const g = new THREE.Group();
   const tex = T.braid();

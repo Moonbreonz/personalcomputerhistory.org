@@ -1,7 +1,7 @@
-// Procedurally drawn canvas textures: PCB traces, labels, grilles, braided sleeving.
+// canvas textures: pcb traces, labels, grilles, sleeving
 import * as THREE from "three";
 
-/** Deterministic random numbers so the model looks identical on every load. */
+/** seeded random so it looks the same every load */
 export function rng(seed = 1) {
   let s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -50,7 +50,7 @@ export function textTexture(lines, { w = 512, h = 256, bg = null, color = "#e6e6
   });
 }
 
-/** Random 45-degree copper traces with vias, like a real PCB. */
+/** random 45° traces + vias */
 export function drawTraces(g, w, h, rand, count, color) {
   const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1], [0.707, 0.707], [-0.707, 0.707], [0.707, -0.707], [-0.707, -0.707]];
   g.strokeStyle = color;

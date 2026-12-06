@@ -1,4 +1,4 @@
-// Assembles the full PC and defines how parts move when selected or exploded.
+// puts the pc together + how parts move when selected/exploded
 import * as THREE from "three";
 import { makeCase } from "./case.js";
 import { makeMotherboard, MB_SURFACE, makeCPU, makeCooler, makeRAM, makeGPU, makeSSD, makePSU, makeCable } from "./components.js";
@@ -7,8 +7,7 @@ import { noPick } from "./util.js";
 export const PART_ORDER = ["case", "motherboard", "cpu", "cooler", "ram", "gpu", "storage", "psu"];
 export const DEFAULT_TARGET = new THREE.Vector3(0, 2.4, 0);
 
-// Offsets [x, y, z] applied when a part is selected. Moving one part can also move others,
-// e.g. the cooler lifts away so the CPU can come out, and the motherboard takes its parts with it.
+// offsets when a part is selected. some parts move others too (cooler lifts off for the CPU)
 const withBoard = (o) => ({ motherboard: o, cpu: o, cooler: o, ram: o, gpu: o, storage: o });
 export const SELECT_POSES = {
   case: {},
@@ -21,7 +20,7 @@ export const SELECT_POSES = {
   psu: { psu: [2.8, 0.1, 0] },
 };
 
-// Exploded view: every part spread out at once.
+// exploded view
 export const EXPLODE_POSE = {
   motherboard: [2.4, 0, 0],
   cpu: [4.4, 0.2, 0],
@@ -39,7 +38,7 @@ export function buildPC() {
   const fans = [];
   const cables = [];
 
-  // Motherboard centre in world space, and a helper for board-relative positions.
+  // board centre + helper for board-relative positions
   const B = new THREE.Vector3(-0.84, 3.025, -0.83);
   const onBoard = (x, y, z) => new THREE.Vector3(B.x + MB_SURFACE + x, B.y + y, B.z + z);
 
@@ -84,7 +83,7 @@ export function buildPC() {
     root.add(g);
   }
 
-  // Sleeved cables. Each one hides when the part it plugs into moves.
+  // cables hide when their part moves
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const cable = (attachedTo, points, opts) => {
     const c = noPick(makeCable(points, opts));
@@ -101,7 +100,7 @@ export function buildPC() {
     strands: 4, spread: V(0, 0, 0.05),
   });
   const gp = parts.gpu.position.clone().add(V(1.12, 0.1, 2.1));
-  // Routed over the card toward the front, then down into the shroud, so it doesn't hide the card.
+  // over the card then down so it doesn't hide the card
   cable("gpu", [gp, V(gp.x, gp.y + 0.1, gp.z + 0.05), V(0.45, 3.0, 0.5), V(0.5, 2.9, 1.05), V(0.5, 2.2, 1.22), V(0.5, 1.3, 1.25), V(0.5, 1.0, 1.25)], {
     strands: 4, spread: V(0, 0, 0.05),
   });
